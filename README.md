@@ -103,7 +103,9 @@ operating base, not a customer-facing office.
   (`ap-south-1`), under the Alpha organisation, holds the published page content. The hybrid delivery
   statements were updated in the relevant published CMS FAQs, service FAQs and Chennai managed-IT blog
   sections on 29 November 2026. The code fallback is aligned in `lib/content/copy-refresh.ts` and
-  `lib/content/index.ts`; do not edit already-applied seed files to change live copy.
+  `lib/content/index.ts`; do not edit already-applied seed files to change live copy. The Chennai
+  comparison article now distinguishes a headquarters from a company-stated operating base and
+  explicitly notes that Infeara has no public office address.
 
 ## Structure
 
