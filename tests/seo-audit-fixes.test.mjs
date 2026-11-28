@@ -252,6 +252,15 @@ test("refreshServices and refreshSubservices apply the new wording and leave the
   assert.equal(JSON.stringify(blogsModule.starterBlogPosts), frozenPosts, "the seeded posts were changed in place");
   assert.equal(posts.length, blogsModule.blogPosts.length);
 
+  const directoryPost = posts.find((post) => post.slug === "top-10-managed-it-services-companies-in-chennai");
+  assert.match(directoryPost.excerpt, /Chennai headquarters or operating base/i);
+  assert.match(directoryPost.seo.description, /Chennai headquarters or operating base/i);
+  assert.match(directoryPost.body[0].paragraphs[0], /headquarters or operating base in Chennai/i);
+  assert.match(directoryPost.body[1].paragraphs[1], /Chennai headquarters or operating base/i);
+  assert.match(directoryPost.body[2].paragraphs[17], /virtual company operating from Chennai, with no public office address/i);
+  assert.match(directoryPost.body[2].paragraphs[19], /operating base; no public office address.*hybrid delivery/i);
+  assert.doesNotMatch(JSON.stringify(directoryPost.body), /Delivery is remote by default/i);
+
   assert.equal(JSON.stringify(seededServices), frozenServices, "the seeded services were changed in place");
   assert.equal(JSON.stringify(seededSubservices), frozenSubs, "the seeded focused services were changed in place");
   assert.equal(services.length, 10);
