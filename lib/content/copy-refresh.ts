@@ -550,7 +550,10 @@ export function refreshBlogPosts<
     const body = post.body.map((section) => ({
       ...section,
       paragraphs: section.paragraphs.map((paragraph) => {
-        if (paragraph.includes("Delivery is remote by default, with onsite attendance arranged where physical access is needed.")) {
+        if (
+          !paragraph.startsWith("- **Location:**") &&
+          paragraph.includes("Delivery is remote by default, with onsite attendance arranged where physical access is needed.")
+        ) {
           return paragraph.replace(
             "Delivery is remote by default, with onsite attendance arranged where physical access is needed.",
             "Infeara uses a hybrid delivery model, combining remote management with onsite service when a task or project requires physical access.",
