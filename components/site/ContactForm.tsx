@@ -8,6 +8,10 @@ import { coreServiceSlugs, infrastructureSubserviceSlugs } from "@/lib/content/s
 
 type Status = "idle" | "submitting" | "success" | "error";
 
+type AnalyticsWindow = Window & {
+  gtag?: (...args: unknown[]) => void;
+};
+
 const inputClass =
   "mt-2 w-full border-0 border-b border-navy/20 bg-transparent px-0 py-3 text-[0.92rem] text-charcoal placeholder:text-charcoal/35 focus:border-blue focus:outline-none";
 
@@ -66,6 +70,12 @@ export function ContactForm({ subserviceGroups }: { subserviceGroups: readonly O
         throw new Error(body?.error ?? "unavailable");
       }
 
+      // The API has accepted and stored the lead. The analytics client is only present after
+      // consent has been granted, so this event cannot fire for visitors who decline analytics.
+      (window as AnalyticsWindow).gtag?.("event", "generate_lead", {
+        method: "contact_form",
+        page_path: window.location.pathname,
+      });
       setStatus("success");
       form.reset();
     } catch {
