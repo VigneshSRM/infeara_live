@@ -34,12 +34,14 @@ async function load(path) {
 }
 
 const blogs = await load("../lib/content/blogs.ts");
+const refresh = await load("../lib/content/copy-refresh.ts");
 const schema = await load("../lib/seo/schema.ts");
 const validation = await load("../lib/admin/resource-validation.ts");
 const site = await load("../lib/content/site.ts");
 
 const SLUG = "top-10-managed-it-services-companies-in-chennai";
-const post = blogs.laterBlogPosts.find((p) => p.slug === SLUG);
+const originalPost = blogs.laterBlogPosts.find((p) => p.slug === SLUG);
+const post = refresh.refreshBlogPosts(blogs.blogPosts).find((p) => p.slug === SLUG);
 const SITE = "https://www.infeara.com";
 const SOURCES = "../notes/chennai-managed-it-sources.md";
 
@@ -74,7 +76,7 @@ test("the post is in laterBlogPosts, published on the day it was written, after 
   assert.equal(post.title, "Top 10 Managed IT Services Companies in Chennai");
   assert.match(post.publishedAt, /^2026-11-11$/);
   for (const starter of blogs.starterBlogPosts) assert.ok(post.publishedAt > starter.publishedAt, starter.slug);
-  assert.equal(blogs.getBlogPost(SLUG), post, "the code fallback must be able to find it");
+  assert.equal(blogs.getBlogPost(SLUG), originalPost, "the raw blog module still exposes the immutable migration seed");
   assert.equal(blogs.listBlogPosts()[0].slug, SLUG, "newest first: it leads the blog");
 });
 
@@ -457,8 +459,8 @@ test("the row it inserts is the post: same text, same sections, published, dated
   assert.match(sql, /'published', '2026-11-11T00:00:00\+05:30'\n  \)/);
   const jsonLiterals = [...sql.matchAll(/'((?:[^']|'')*)'::jsonb/g)].map((match) => JSON.parse(match[1].replaceAll("''", "'")));
   assert.equal(jsonLiterals.length, 2);
-  assert.deepEqual(jsonLiterals[0], post.body, "the body in the SQL is the body in the code");
-  assert.deepEqual(jsonLiterals[1], post.relatedServices);
+  assert.deepEqual(jsonLiterals[0], originalPost.body, "the migration must keep the original CMS seed; copy-refresh overlays only the runtime fallback");
+  assert.deepEqual(jsonLiterals[1], originalPost.relatedServices);
   assert.doesNotMatch(sql, /\$\$[^]*\$\$[^]*\$\$[^]*\$\$/, "no text of the post contains a dollar-quote that would end the block early");
 });
 
