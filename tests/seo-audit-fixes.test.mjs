@@ -376,7 +376,7 @@ test("the public company description separates Chennai operating base from a pub
   const about = text("app/about/page.tsx");
   assert.match(about, /operates from \{company\.city\}, \{company\.region\}/);
   assert.match(about, /no public office address/i);
-  assert.match(about, /Our service model is hybrid/i);
+  assert.match(about, /Our hybrid service model/i);
   const metadata = about.match(/description:\s*\n\s*"([^"]+)"/);
   assert.ok(metadata, "the About page has a search description");
   assert.ok(metadata[1].length <= 160, `About description is ${metadata[1].length} characters`);
