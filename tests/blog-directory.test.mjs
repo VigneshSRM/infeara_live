@@ -121,12 +121,12 @@ test("the companies are in alphabetical order, so position cannot be read as a r
 
 /* ── The criteria are published, and they are the same for everyone ────────── */
 
-test("five criteria are published, and the first one is the one every company is held to: a Chennai head office", () => {
+test("five criteria are published, and the first accepts a Chennai headquarters or declared operating base", () => {
   const section = post.body.find((s) => s.heading === "The criteria we used");
   assert.ok(section);
   const criteria = section.paragraphs.filter((line) => line.startsWith("- "));
   assert.equal(criteria.length, 5);
-  assert.match(criteria[0], /^- \*\*Chennai headquarters\.\*\*/);
+  assert.match(criteria[0], /^- \*\*Chennai headquarters or operating base\.\*\*/);
   assert.match(criteria[1], /^- \*\*Managed IT as a service line\.\*\*/);
   assert.match(section.paragraphs.join(" "), /did not use revenue, staff numbers, awards, reviews or advertising/);
 });
@@ -177,7 +177,10 @@ test("Infeara is one of the ten, written like the others, with the publisher's i
   const infeara = entriesOf(post).find((e) => e.name === "Infeara Technologies");
   assert.ok(infeara, "Infeara is not in the list");
   assert.match(infeara.description[0], /publisher of this guide/);
+  assert.match(infeara.description[0], /virtual company operating from Chennai, with no public office address/i);
   assert.match(infeara.bullets.Location, /^Chennai/);
+  assert.match(infeara.bullets.Location, /operating base; no public office address/i);
+  assert.match(infeara.bullets.Location, /hybrid delivery/i);
   assert.match(infeara.bullets["Official website"], /\(https:\/\/www\.infeara\.com\/\)/);
   assert.match(infeara.bullets.Services, /^Managed IT/);
   const disclosure = post.body[0].paragraphs.join(" ");
