@@ -12,7 +12,7 @@ import { company } from "@/lib/content/site";
 export const metadata = pageMetadata({
   title: "IT Services Company in Chennai",
   description:
-    "Infeara is a virtual IT company based in Chennai with no office. We travel to clients across India for managed IT, cybersecurity and infrastructure work.",
+    "Infeara is a virtual IT company operating from Chennai with no public office address. We combine remote IT management with onsite visits for projects and work that requires physical access across India.",
   path: "/about",
 });
 
@@ -41,11 +41,11 @@ const setup = [
   },
   {
     title: "We travel to you",
-    body: "Our work is built around travel. When a project, an assessment or a hardware replacement needs us on site, we come to your premises.",
+    body: "Our service model is hybrid. We handle monitoring and administration remotely where appropriate, and travel to your premises when a project, assessment or hardware task requires physical access.",
   },
   {
     title: "Discussions online or in person",
-    body: "We talk with clients at their site or online, whichever suits you, before any work is agreed.",
+    body: "We arrange client discussions online or at your site, whichever suits the engagement, before any work is agreed.",
   },
 ];
 
@@ -97,8 +97,8 @@ export default function AboutPage() {
         <div className="shell">
           <SectionHeading
             eyebrow="How we are set up"
-            title="No office. A virtual company that comes to you."
-            intro="Infeara does not have a physical office. We run as a virtual company, and our work is built around travel: we go to our clients, and we hold discussions with them at their site or online."
+            title="Hybrid service delivery, without public office premises."
+            intro="Infeara does not have public office premises. We run as a virtual company and combine remote monitoring and administration with onsite service when a task or project requires physical access. Client discussions are arranged online or at the client premises."
           />
 
           <div className="mt-12 grid gap-6 md:grid-cols-3">
