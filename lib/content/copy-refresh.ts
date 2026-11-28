@@ -140,7 +140,7 @@ const managedIt: RefreshedBody = {
     {
       question: "Where is managed IT delivered from?",
       answer:
-        "From Chennai, Tamil Nadu. Most monitoring, administration and support is delivered remotely, so organisations anywhere in India can use the service. Onsite attendance is arranged where a task needs physical access, such as hardware replacement or cabling, and is planned around the location and the task.",
+        "Infeara operates from Chennai, Tamil Nadu. Our hybrid managed IT model combines remote monitoring, administration and support with onsite service whenever a task requires physical access, such as hardware replacement or cabling. Onsite work is planned around the client location and the agreed scope.",
     },
   ],
 };
@@ -485,9 +485,44 @@ function refreshed<T extends PageShape>(item: T, page: RefreshedPage | undefined
 const pageFor = (kind: RefreshedPage["kind"], key: string) =>
   refreshedPages.find((page) => page.kind === kind && page.page === key);
 
-/** The seeded services with this wording applied. A service that was not refreshed is returned as it is. */
+const hybridAnswers: Record<string, string> = {
+  "Where is Infeara based?":
+    "Infeara operates from Chennai, Tamil Nadu, India, and has no public office address. Our hybrid service model combines remote IT management with onsite service when a task or project requires physical access.",
+  "Do you work with clients outside Chennai?":
+    "Yes. We serve organisations across India through a hybrid delivery model, combining remote management with onsite visits when the work requires physical access. Onsite arrangements are planned around the client location and agreed scope.",
+  "Do you provide on-site support?":
+    "Yes. Our service model is hybrid. We provide remote support where it is appropriate and arrange onsite service whenever a task needs physical access. Visits are planned with the client and recorded against the relevant asset history.",
+};
+
+/** Refresh FAQ copy for the code-only fallback without editing the original seed records. */
+export function refreshFaqGroups(
+  groups: readonly { title: string; intro: string; items: { question: string; answer: string }[] }[],
+) {
+  return groups.map((group) => ({
+    ...group,
+    items: group.items.map((item) => ({
+      ...item,
+      answer: hybridAnswers[item.question] ?? item.answer,
+    })),
+  }));
+}
+
+/** The seeded services with later SEO and delivery copy applied. Seed files stay unchanged. */
 export function refreshServices<T extends PageShape & { slug: string }>(list: readonly T[]): T[] {
-  return list.map((item) => refreshed(item, pageFor("service", item.slug)));
+  return list.map((item) => {
+    const copy = refreshed(item, pageFor("service", item.slug));
+    if (item.slug !== "outsourcing-remote-support") return copy;
+    return {
+      ...copy,
+      faqs: copy.faqs.map((faq) => ({
+        ...faq,
+        answer:
+          faq.question === "Do you provide on-site support?"
+            ? hybridAnswers["Do you provide on-site support?"]
+            : faq.answer,
+      })),
+    };
+  });
 }
 
 /** The seeded focused services with this wording applied. */
@@ -497,12 +532,40 @@ export function refreshSubservices<T extends PageShape & { parentSlug: string; s
   return list.map((item) => refreshed(item, pageFor("subservice", `${item.parentSlug}/${item.slug}`)));
 }
 
-/** The seeded blog posts with this wording applied. */
-export function refreshBlogPosts<T extends { slug: string; seo: { title: string; description: string } }>(
-  list: readonly T[],
-): T[] {
+/** The seeded blog posts with later factual copy applied, without mutating the seed array. */
+export function refreshBlogPosts<
+  T extends {
+    slug: string;
+    seo: { title: string; description: string };
+    body: { heading: string; paragraphs: string[] }[];
+  },
+>(list: readonly T[]): T[] {
   return list.map((post) => {
     const page = pageFor("blog", post.slug);
-    return page ? { ...post, seo: { ...post.seo, title: page.seoTitle } } : post;
+    const seo = page ? { ...post.seo, title: page.seoTitle } : post.seo;
+    if (post.slug !== "top-10-managed-it-services-companies-in-chennai") {
+      return page ? { ...post, seo } : post;
+    }
+
+    const body = post.body.map((section) => ({
+      ...section,
+      paragraphs: section.paragraphs.map((paragraph) => {
+        if (paragraph.includes("Delivery is remote by default, with onsite attendance arranged where physical access is needed.")) {
+          return paragraph.replace(
+            "Delivery is remote by default, with onsite attendance arranged where physical access is needed.",
+            "Infeara uses a hybrid delivery model, combining remote management with onsite service when a task or project requires physical access.",
+          );
+        }
+        if (paragraph.includes("Delivery is remote by default, with onsite attendance arranged where it is needed, for organisations in Chennai and across India.")) {
+          return paragraph.replace(
+            "Delivery is remote by default, with onsite attendance arranged where it is needed, for organisations in Chennai and across India.",
+            "Infeara uses a hybrid delivery model, combining remote management with onsite service when a task or project requires physical access, for organisations in Chennai and across India.",
+          );
+        }
+        return paragraph;
+      }),
+    }));
+
+    return { ...post, seo, body };
   });
 }
