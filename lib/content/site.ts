@@ -6,10 +6,6 @@ export const company = {
   country: "India",
   description:
     "Managed IT services, cybersecurity and infrastructure support for organisations across India, delivered by Infeara Technologies from its Chennai operating base.",
-  serviceModel:
-    "Hybrid delivery: remote monitoring and administration combined with onsite service when a task or project requires physical access.",
-  publicOfficeAddress: null,
-  hosting: { provider: "Supabase", project: "infeara-mumbai", region: "ap-south-1", regionLabel: "Mumbai, India" },
   hours: "Monday to Saturday, 09:00–18:00 IST",
 } as const;
 
