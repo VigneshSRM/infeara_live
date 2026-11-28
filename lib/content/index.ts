@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { blogPosts as codeBlogPosts, sortNewestFirst } from "./blogs";
 import { caseStudies as codeCaseStudies, type CaseStudy } from "./case-studies";
-import { refreshBlogPosts, refreshServices } from "./copy-refresh";
+import { refreshBlogPosts, refreshFaqGroups, refreshServices } from "./copy-refresh";
 import { industries, industryBySlug } from "./industries";
 import { insightBySlug, insights } from "./insights";
 import { faqGroups } from "./faqs";
@@ -84,7 +84,7 @@ export async function getInsight(slug: string): Promise<Insight | null> {
 export async function listFaqGroups(): Promise<{ title: string; intro: string; items: Faq[] }[]> {
   const result = await dbFaqGroups();
   if (result.ok) return result.data;
-  return faqGroups;
+  return refreshFaqGroups(faqGroups);
 }
 
 export async function listLegalDocuments() {
