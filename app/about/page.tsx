@@ -41,7 +41,7 @@ const setup = [
   },
   {
     title: "We travel to you",
-    body: "Our service model is hybrid. We handle monitoring and administration remotely where appropriate, and travel to your premises when a project, assessment or hardware task requires physical access.",
+    body: "Our hybrid service model combines remote monitoring and administration with onsite work when a project, assessment or hardware task requires physical access. We travel to your premises when that work needs to be done in person.",
   },
   {
     title: "Discussions online or in person",
