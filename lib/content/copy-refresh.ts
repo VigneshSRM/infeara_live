@@ -536,6 +536,7 @@ export function refreshSubservices<T extends PageShape & { parentSlug: string; s
 export function refreshBlogPosts<
   T extends {
     slug: string;
+    excerpt: string;
     seo: { title: string; description: string };
     body: { heading: string; paragraphs: string[] }[];
   },
