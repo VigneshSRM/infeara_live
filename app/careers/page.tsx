@@ -54,8 +54,8 @@ export default function CareersPage() {
               expect anyone to pretend to know something they do not.
             </p>
             <p>
-              The company is based in {company.city}. Most work is delivered remotely, with onsite visits
-              where the task requires physical access.
+              The company is based in {company.city} and has no office. We are a virtual company, and we
+              travel to client sites where the task requires physical access.
             </p>
           </div>
         </div>

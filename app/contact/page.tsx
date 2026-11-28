@@ -76,6 +76,12 @@ export default async function ContactPage() {
                   <dd className="mt-1 text-charcoal/75">{company.hours}</dd>
                 </div>
                 <div>
+                  <dt className="font-heading text-[10px] uppercase tracking-[0.18em] text-charcoal/75">Office</dt>
+                  <dd className="mt-1 text-charcoal/75">
+                    None. We are a virtual company, so we meet online or at your site.
+                  </dd>
+                </div>
+                <div>
                   <dt className="font-heading text-[10px] uppercase tracking-[0.18em] text-charcoal/75">Base</dt>
                   <dd className="mt-1 text-charcoal/75">
                     {company.city}, {company.region}, {company.country}

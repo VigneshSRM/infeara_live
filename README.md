@@ -47,6 +47,54 @@ Without the Supabase variables the public site renders the checked-in seed conte
 CMS shows a setup notice. Without the two `GA4_…` server variables the CMS Overview shows a
 setup card in place of visitor numbers; nothing else changes.
 
+## Hosting region
+
+Where the site's server-side code runs (Vercel Functions: the page renderer, the five-minute page rebuilds,
+the staff area and the contact form's API) is set in `vercel.json`:
+
+```json
+{ "regions": ["bom1"] }
+```
+
+`bom1` is Mumbai, India. Vercel's default is `iad1`, Washington, D.C., where this project ran until
+27 November 2026. The owner asked for India. The setting lives in code because the connected Vercel tooling
+cannot change a project's Function Region, and a file in git is reviewed and survives a stray click.
+
+- **The Hobby plan allows one region.** A second entry makes the deployment fail before the build starts, so
+  `tests/hosting-region.test.mjs` insists on exactly `["bom1"]`. It also fails if a route picks its own
+  region or the edge runtime.
+- **Pages and files that Vercel caches are served from the edge nearest each visitor, wherever the functions
+  run.** The region decides where the uncached work starts: the staff area, `POST /api/contact` and the
+  rebuilds.
+- **The database is not in India.** From public DNS, the Supabase database's address is Amazon's Sydney
+  region (`ap-southeast-2`). It is not confirmed in the Supabase dashboard, which the connected tooling
+  cannot see. A Mumbai function is nearer to it than a Washington one, but every query still crosses to
+  Sydney. Supabase cannot change a project's region: the complete fix is a new project in `ap-south-1` and a
+  migration. Until then no page may claim that data is kept in India.
+
+`notes/hosting-region.md` has the evidence, how to check the live region after a deployment (`regions` in the
+deployment record, and the second part of the `X-Vercel-Id` header), and the steps for moving the database.
+
+## What the site says about where Infeara is
+
+**Infeara has no physical office, and the site says so.** The owner asked for that to be told plainly to
+customers (27 November 2026): a virtual company, work built around travel, and discussions with clients at
+their site or online.
+
+- The **About** page has a section for it ("How we are set up"), repeats it in "Where we work" (`Office:
+  None`) and in "What we do not claim". Its search description says it too.
+- The **Contact** page says `Office: None. We are a virtual company, so we meet online or at your site.`
+  where a visitor looks for an address, and the **footer** says `Virtual company, no office.` on every page.
+- Nothing may imply premises: no street address, no "visit us", no "our office". `npm run test:http`
+  fails if a public page says "our office", "Infeara's office", "our headquarters", "visit our premises" or
+  "Infeara is headquartered". Words about a *client's* offices or headquarters, or about other companies, are
+  fine.
+- The home city, Chennai, is still named as the base. It is a city, not an office.
+- **Not yet changed, because it lives in the database and needs the owner's word:** the FAQ answers "Where is
+  Infeara based?" and "Do you provide on-site support?", and some service-page copy, still say delivery is
+  "remote by default". The owner described the work as travel-based, so those lines may need to change; the
+  route is a refresh script like `supabase/apply/07-seo-audit-copy.sql` (see `lib/content/copy-refresh.ts`).
+
 ## Structure
 
 ```
@@ -846,8 +894,8 @@ The Playwright MCP server is configured in `.mcp.json` for MCP-compatible client
 
 - `npm run test:e2e` — full Playwright browser suite: public route rendering, navigation, contact validation, cookie choices, admin authentication and role permissions.
 - `npm run test:e2e:list` — list discovered browser tests without launching a browser.
-- `npm run test:http` — HTTP/API smoke tests against a running app (defaults to `http://127.0.0.1:3000`), including every public page's title, description, canonical address and social tags, and that robots.txt, the sitemap and the pages agree on whether search engines are let in (an open site's sitemap must list only pages that return 200, are not noindex and name that address as canonical), that one title serves the tab, `og:title` and `twitter:title`, that each service, guide and post has its own picture (a real 1200 × 630 PNG), that articles say so, that every page has a skip link, that no question appears on both the home page and a service page, that the four fuller pages have their words, and that `/llms.txt` links only to pages that exist, that each address Search Console reported as Not found answers with a page or one 301 to a page, and that a request for the bare domain is sent to `www` with its path and query, and that the staff area and the API answer with a `noindex` header while no public page does, and that no page links to an address that redirects or does not exist (a crawl by the site's own links).
-- `npm run test:unit` — unit tests for the rule that decides who the CMS lets in (`lib/auth/access.ts`), the Overview analytics and lead notes chat, and the core services (the CMS notice, and the check that `supabase/apply/04-core-services.sql` still matches its migrations), the blog posts and the Technical resources menu (`tests/blogs.test.mjs`), the list search, filters and page numbers of every admin table (`tests/admin-lists.test.mjs`), how each list page is wired, including a check that no admin table can go unpaged (`tests/admin-list-pages.test.mjs`), and the sub-service, blog, case-study and white-paper modules: the SQL, the content copied in, the PDF helpers, the admin wiring and the header menu (`tests/resource-modules.test.mjs`), and the Chennai managed IT list: ten entries in A-to-Z order with official links, the published criteria, no ranking claims, Infeara's disclosed entry and its separate enquiry section, one list per keyword, the Article and breadcrumb data, how links in a post are parsed and refused, and the SQL that adds the post (`tests/blog-directory.test.mjs`), and the search-listing rules: the title and description budgets, the site name and locale every page repeats, and the gate's closed state (`tests/seo-limits.test.mjs`), and the rule that lets search engines in: open unless closed, `true` opens and anything else typed in closes, a Vercel preview stays closed, one value for robots.txt, the sitemap and every page, the sitemap's five-minute clock and the pages that stay out of results (`tests/indexing.test.mjs`), and the fixes from the 21 November 2026 audit: a place in every service title, the SQL that updates them (never touching a page an editor changed), the fuller pages' voice, one title per page, article tags and bylines, India-day dates, the skip link, the shared-link pictures and `llms.txt` (`tests/seo-audit-fixes.test.mjs`), and the old-address map: exact paths, 301, one hop, and an answer for each of the 49 addresses Search Console reported as Not found on 21 November 2026 (`tests/legacy-redirects.test.mjs`). No server or Supabase needed.
+- `npm run test:http` — HTTP/API smoke tests against a running app (defaults to `http://127.0.0.1:3000`), including every public page's title, description, canonical address and social tags, and that robots.txt, the sitemap and the pages agree on whether search engines are let in (an open site's sitemap must list only pages that return 200, are not noindex and name that address as canonical), that one title serves the tab, `og:title` and `twitter:title`, that each service, guide and post has its own picture (a real 1200 × 630 PNG), that articles say so, that every page has a skip link, that no question appears on both the home page and a service page, that the four fuller pages have their words, and that `/llms.txt` links only to pages that exist, that each address Search Console reported as Not found answers with a page or one 301 to a page, and that a request for the bare domain is sent to `www` with its path and query, and that the staff area and the API answer with a `noindex` header while no public page does, and that no page links to an address that redirects or does not exist (a crawl by the site's own links), and that the About page, the Contact page and the footer say Infeara has no office while no public page claims one.
+- `npm run test:unit` — unit tests for the rule that decides who the CMS lets in (`lib/auth/access.ts`), the Overview analytics and lead notes chat, and the core services (the CMS notice, and the check that `supabase/apply/04-core-services.sql` still matches its migrations), the blog posts and the Technical resources menu (`tests/blogs.test.mjs`), the list search, filters and page numbers of every admin table (`tests/admin-lists.test.mjs`), how each list page is wired, including a check that no admin table can go unpaged (`tests/admin-list-pages.test.mjs`), and the sub-service, blog, case-study and white-paper modules: the SQL, the content copied in, the PDF helpers, the admin wiring and the header menu (`tests/resource-modules.test.mjs`), and the Chennai managed IT list: ten entries in A-to-Z order with official links, the published criteria, no ranking claims, Infeara's disclosed entry and its separate enquiry section, one list per keyword, the Article and breadcrumb data, how links in a post are parsed and refused, and the SQL that adds the post (`tests/blog-directory.test.mjs`), and the search-listing rules: the title and description budgets, the site name and locale every page repeats, and the gate's closed state (`tests/seo-limits.test.mjs`), and the rule that lets search engines in: open unless closed, `true` opens and anything else typed in closes, a Vercel preview stays closed, one value for robots.txt, the sitemap and every page, the sitemap's five-minute clock and the pages that stay out of results (`tests/indexing.test.mjs`), and the fixes from the 21 November 2026 audit: a place in every service title, the SQL that updates them (never touching a page an editor changed), the fuller pages' voice, one title per page, article tags and bylines, India-day dates, the skip link, the shared-link pictures and `llms.txt` (`tests/seo-audit-fixes.test.mjs`), and the old-address map: exact paths, 301, one hop, and an answer for each of the 49 addresses Search Console reported as Not found on 21 November 2026 (`tests/legacy-redirects.test.mjs`), and the hosting region: `vercel.json` names Mumbai and only Mumbai, and no route picks its own region (`tests/hosting-region.test.mjs`). No server or Supabase needed.
 
 The browser suite starts an isolated, non-Supabase Next dev server on port 3100 by default. Set `PLAYWRIGHT_PORT` to change it or `PLAYWRIGHT_BASE_URL` to target a test deployment. Optional staff-role checks require an isolated test deployment identified by `PLAYWRIGHT_BASE_URL`, `PLAYWRIGHT_ADMIN_TEST_HOST` (exact hostname match), and `PLAYWRIGHT_ADMIN_ISOLATED_TEST=true`, plus the relevant credentials: `PLAYWRIGHT_SUPER_ADMIN_EMAIL` / `PLAYWRIGHT_SUPER_ADMIN_PASSWORD`, `PLAYWRIGHT_EDITOR_EMAIL` / `PLAYWRIGHT_EDITOR_PASSWORD`, and `PLAYWRIGHT_SEO_MANAGER_EMAIL` / `PLAYWRIGHT_SEO_MANAGER_PASSWORD`. Known Infeara production hostnames are blocked. The create/edit/delete CMS workflow has an additional `PLAYWRIGHT_ADMIN_ALLOW_MUTATIONS=true` opt-in; point the test deployment at an isolated Supabase project only.
 

@@ -471,3 +471,38 @@ Nothing is wrong and nothing needs pressing.
   Traffic); recorded in the note as a lead, since the Firewall tab cannot be read from here. Not
   changeable from the code.
 - Note and README updated. No code change.
+
+### 2026-11-27 — Hosting region (India) and "no office" said plainly
+
+The owner asked which region the server is hosted in, asked for India, and asked for the About page to tell
+customers the truth: the company is virtual, has no office, its work is built around travel, and discussions
+with clients happen at the client's site or online.
+
+- **Region.** Vercel's record of the production deployment said `regions: ["iad1"]` (Washington, D.C., the
+  default; no `vercel.json`; Hobby plan). `vercel.json` now says `{"regions": ["bom1"]}` (Mumbai). The
+  connected Vercel tooling cannot change a project's Function Region, so it is in code.
+  `tests/hosting-region.test.mjs` pins it: exactly one region (the Hobby plan allows one), no per-function
+  setting, no route that picks its own region or the edge runtime.
+- **The database is in Sydney.** Not asked, but it decides how much the region helps: the Supabase database
+  host resolves to an Amazon address that ipinfo.io places in Sydney, so every query still crosses to
+  Sydney. Not confirmed in the Supabase dashboard (the connector lists no projects). Supabase cannot change
+  a project's region; the fix is a new project in `ap-south-1` and a migration, which needs the owner.
+  `notes/hosting-region.md` has the evidence, the check after a deploy and the migration outline. No page
+  claims that data is kept in India, and none should until the database moves.
+- **About page.** New section "How we are set up" (no office to visit, we travel to you, discussions online or
+  in person), an `Office: None` row, a first bullet under "What we do not claim", and a search description
+  that says it. The sentence "Delivery is remote by default" is gone from the page: it did not fit "work
+  built around travel".
+- **Where a visitor looks for an address:** the Contact page (`Office: None. We are a virtual company, so we
+  meet online or at your site.`) and the footer on every page (`Virtual company, no office.`). The two
+  careers paragraphs no longer say "most delivery is remote from Chennai".
+- **Guard.** `npm run test:http` fails if a public page says "our office", "Infeara's office", "our
+  headquarters", "visit our premises" or "Infeara is headquartered". A first version also matched a bare
+  "headquarters" and flagged two sentences that were about clients and other companies; it was narrowed.
+- 300 unit tests, 28 HTTP tests, 83 public browser tests. Deliberate breakages each failed the tests: a
+  second region, the Washington default, a missing `vercel.json`, and "Visit our office in Chennai" in the
+  footer (59 pages named). The new section was looked at on a desktop and a phone: no sideways overflow.
+- **Not changed, needs the owner:** the FAQ answers "Where is Infeara based?" and "Do you provide on-site
+  support?" and some service-page copy (all in the database) still say delivery is "remote by default".
+  Chennai stays as the home city. Not stated: whether the team is based in Chennai, and whether the work is
+  mostly remote or mostly on site.

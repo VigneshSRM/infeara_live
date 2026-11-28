@@ -581,6 +581,44 @@ test("no page links to an address that redirects or does not exist", async () =>
   );
 });
 
+// Infeara has no physical office and says so (the owner's request of 27 November 2026). The About page
+// carries the statement; the Contact page and the footer repeat it where a visitor looks for an address;
+// and no public page claims premises of Infeara's own. Words about a client's offices or headquarters
+// ("plant and office networks", "a headquarters is an infrastructure site too") and about other
+// companies ("companies headquartered in Chennai") are fine: the patterns below only match an office or
+// headquarters that is "our", "Infeara's" or "the company's", an invitation to visit our premises, or
+// "Infeara is headquartered".
+test("the site says plainly that Infeara has no office, and no page claims one", async () => {
+  const textOf = (html) =>
+    decodeEntities(html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
+
+  const about = textOf(await (await fetch(`${baseURL}/about`)).text());
+  assert.match(about, /Infeara does not have a physical office/i);
+  assert.match(about, /virtual company/i);
+  assert.match(about, /our work is built around travel/i);
+  assert.match(about, /at their site or online/i);
+  assert.match(about, /We do not imply premises we do not have/i);
+
+  const contact = textOf(await (await fetch(`${baseURL}/contact`)).text());
+  assert.match(contact, /Office None\. We are a virtual company, so we meet online or at your site\./i);
+
+  // The footer is on every page.
+  for (const path of ["/", "/about", "/contact", "/services/managed-it", "/faq", "/careers"]) {
+    const page = textOf(await (await fetch(`${baseURL}${path}`)).text());
+    assert.match(page, /Virtual company, no office\./, `${path}: the footer should say there is no office`);
+  }
+
+  const claim =
+    /\b(?:our|infeara['’]s|the company['’]s)\s+(?:(?:head|main|registered|corporate|regional|branch)\s+)?(?:offices?|headquarters)\b|\b(?:visit|come to|walk into|drop (?:in|by) at)\s+our\s+(?:office|premises|studio|lab|centre|center)\b|\b(?:infeara|we)\s+(?:is|are)\s+headquartered\b/i;
+  const claimed = [];
+  for (const path of publicRoutes) {
+    const page = textOf(await (await fetch(`${baseURL}${path}`)).text());
+    const match = page.match(claim);
+    if (match) claimed.push(`${path}: "${match[0]}"`);
+  }
+  assert.deepEqual(claimed, [], "a page claims an Infeara office, but Infeara has none");
+});
+
 test("a request for the bare domain goes to www with the same path and query", async (t) => {
   const server = new URL(baseURL);
   if (!["127.0.0.1", "localhost"].includes(server.hostname)) {

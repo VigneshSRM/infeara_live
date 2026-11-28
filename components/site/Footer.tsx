@@ -17,8 +17,9 @@ export function Footer() {
               {company.tagline}.
             </p>
             <div className="mt-6 space-y-1 text-[0.86rem] text-ivory/70">
+              <p>Virtual company, no office.</p>
               <p>
-                {company.city}, {company.region}, {company.country}
+                Based in {company.city}, {company.region}, {company.country}
               </p>
               <p>
                 <Link href="/contact" className="underline decoration-ivory/25 underline-offset-4 hover:text-ivory">
