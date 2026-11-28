@@ -53,10 +53,17 @@ test("the notes say where the site runs and where the database is", () => {
 
   assert.ok(existsSync(here("notes/hosting-region.md")), "notes/hosting-region.md is missing");
   const note = read("notes/hosting-region.md");
-  for (const needle of ["iad1", "bom1", "Sydney", "ap-south-1", "X-Vercel-Id"]) {
+  for (const needle of ["iad1", "bom1", "Sydney", "Mumbai", "ap-south-1", "X-Vercel-Id", "notes/supabase-mumbai-migration.md"]) {
     assert.ok(note.includes(needle), `the note does not mention ${needle}`);
   }
-  // The database is in Sydney as far as DNS can tell, and the notes must not promise Indian data
-  // residency until it has moved.
+  assert.ok(readme.includes("notes/supabase-mumbai-migration.md"), "the README does not point to the database move");
+
+  // The functions and the database run in Mumbai, but Vercel's CDN caches pages around the world and
+  // analytics is Google's, so the notes must not promise that all data stays in India.
   assert.doesNotMatch(readme + note, /data (is|are) stored in India/i, "a claim of Indian data residency");
+  assert.doesNotMatch(
+    readme + note,
+    /all (of )?(the |our |your )?data (stays|is kept|remains|is held) in India/i,
+    "a claim that all data stays in India",
+  );
 });

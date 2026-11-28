@@ -506,3 +506,42 @@ with clients happen at the client's site or online.
   support?" and some service-page copy (all in the database) still say delivery is "remote by default".
   Chennai stays as the home city. Not stated: whether the team is based in Chennai, and whether the work is
   mostly remote or mostly on site.
+
+## 2026-11-28 — Database moved to Mumbai
+
+The owner asked for the Supabase database to be in India, after the functions had moved to Mumbai the day
+before. Supabase cannot change a project's region, so this is a new project, `infeara-mumbai`
+(`kbelphvjlsvbsktgriwc`, `ap-south-1`), and the site now reads it. `notes/supabase-mumbai-migration.md` has
+the whole record: what moved, how it was checked, what did not move, what the owner still has to do, and how to
+go back.
+
+- **Built from the repository at `db0afcc`.** The schema, the Data API grants, the seed and the content
+  migrations, then `supabase/migrate/01-copy-live-content.sql`, which copies every public row of the old
+  project over the seed through its public API. A row-by-row comparison of the nine public tables found no
+  difference, so nothing visible changed at the switch. That includes older wording the old project never
+  updated: the company email in the Privacy and Cookie pages, and "IT Outsourcing & Remote Support". Both are
+  listed in the note with the safe way to change them.
+- **The script refuses to run on a project that has staff accounts or leads.** From then on that project is the
+  live one, and copying over it would replace newer edits with older ones. It carries placeholders instead of
+  the real project and key.
+- **Tested on the new project before the switch,** through its real API: the right rows for a visitor and
+  nothing from the private tables, an anonymous lead insert (rolled back), and a throwaway account that signed
+  in, read its role, read leads and the audit log, signed in with a one-time link and was then deleted. The
+  first run of that test hit the tooling's 30-second limit and left the throwaway account behind; it was found,
+  removed and the test split into smaller steps.
+- **Switched** by changing `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Vercel and making
+  a production deployment from `main` (`dpl_FMrbcSLrJQBU3b7N1E3iJCA9b5tn`, 21:00 UTC). A test enquiry sent to
+  the live form returned `202`, arrived in the new project and read `X-Vercel-Id: bom1::bom1::…`; it was then
+  deleted. `/admin/login` reads `iad1::bom1::…`; the sitemap still lists 64 addresses.
+- **The service key.** The tooling shows a new secret key only masked, and the legacy `service_role` key was
+  displayed in the working session, so that one was not put into production. The old key was renamed
+  `OLD_SUPABASE_SERVICE_ROLE_KEY` (its value was not read) and the site has none until the owner adds the new
+  project's `vercel_production` key. Only *Create account* and *Send invitation* are affected.
+- **Staff.** `info@infeara.com` exists on the new project as `super_admin`, with no password; the first
+  sign-in is a one-time link. Other staff, passwords, leads, drafts, the audit log and uploaded files stayed in
+  the old project, which was not touched.
+- **Guards.** `tests/database-move.test.mjs` checks the note, the script's placeholders and guard, and that no
+  signed token, `sb_secret_` key or database connection string is in any tracked file. Five deliberate
+  breakages each failed it. `tests/hosting-region.test.mjs` now expects Mumbai for the database, and still
+  refuses a claim that all data stays in India: pages are cached around the world and analytics is Google's.
+- 303 unit tests.
