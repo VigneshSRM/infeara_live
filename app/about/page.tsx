@@ -12,7 +12,7 @@ import { company } from "@/lib/content/site";
 export const metadata = pageMetadata({
   title: "IT Services Company in Chennai",
   description:
-    "Infeara is a virtual IT company operating from Chennai with no public office address. We combine remote IT management with onsite visits for projects and work that requires physical access across India.",
+    "Hybrid IT services from Chennai: remote management and onsite support when required, for organisations across India. No public office.",
   path: "/about",
 });
 
@@ -31,9 +31,9 @@ const disciplines = [
   },
 ];
 
-// Infeara has no physical office. The owner asked for that to be said plainly to customers (27 November
-// 2026): a virtual company, work built around travel, and discussions with clients at their site or
-// online. Nothing here claims a default between remote and onsite work, and nothing implies premises.
+// Infeara has no public office address. The owner confirmed hybrid delivery: remote management with
+// onsite service when a task or project requires physical access. Discussions are arranged online or
+// at client premises; this page does not imply a customer-facing office.
 const setup = [
   {
     title: "No office to visit",
@@ -86,8 +86,9 @@ export default function AboutPage() {
               makes it supportable, and we report against the commitment in plain language.
             </p>
             <p>
-              The company is based in {company.city}, {company.region}, and has no office. We run as a
-              virtual company and travel to our clients; how that works is set out below.
+              Infeara operates from {company.city}, {company.region}, as a virtual company with no public office
+              address. We combine remote management with onsite service when a task requires physical
+              access; how that works is set out below.
             </p>
           </div>
         </div>
