@@ -66,14 +66,22 @@ cannot change a project's Function Region, and a file in git is reviewed and sur
 - **Pages and files that Vercel caches are served from the edge nearest each visitor, wherever the functions
   run.** The region decides where the uncached work starts: the staff area, `POST /api/contact` and the
   rebuilds.
-- **The database is not in India.** From public DNS, the Supabase database's address is Amazon's Sydney
-  region (`ap-southeast-2`). It is not confirmed in the Supabase dashboard, which the connected tooling
-  cannot see. A Mumbai function is nearer to it than a Washington one, but every query still crosses to
-  Sydney. Supabase cannot change a project's region: the complete fix is a new project in `ap-south-1` and a
-  migration. Until then no page may claim that data is kept in India.
+- **The database is in Mumbai too.** Since 28 November 2026 the site reads and writes a Supabase project in
+  `ap-south-1` (South Asia, Mumbai). Until then it was a project in Sydney (`ap-southeast-2`). Supabase cannot
+  change a project's region, so this was a move to a new project: `notes/supabase-mumbai-migration.md` records
+  what was copied, what was not (leads, other staff accounts, drafts and uploaded files stayed in the old
+  Sydney project, which was not touched), what the owner still has to do, and how to go back. A request is now
+  served and queried inside India. Pages are still cached on Vercel's edge near each visitor and analytics is
+  Google's, so no page may claim that *all* data stays in India.
+- **`SUPABASE_SERVICE_ROLE_KEY` is not set in production yet.** The new project's secret key (named
+  `vercel_production` in its API Keys) has to be added by the owner, as a Sensitive variable, then redeployed.
+  Until then *Create account* and *Send invitation* in `/admin/users` say the key is missing; nothing else is
+  affected. The old project's key is kept in Vercel as `OLD_SUPABASE_SERVICE_ROLE_KEY`.
 
 `notes/hosting-region.md` has the evidence, how to check the live region after a deployment (`regions` in the
-deployment record, and the second part of the `X-Vercel-Id` header), and the steps for moving the database.
+deployment record, and the second part of the `X-Vercel-Id` header), and how to check the database's region.
+`supabase/migrate/01-copy-live-content.sql` is the script that copied the public content across; it refuses to
+run on a project that already has staff accounts or leads.
 
 ## What the site says about where Infeara is
 
