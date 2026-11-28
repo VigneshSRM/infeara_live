@@ -593,10 +593,10 @@ test("the site says plainly that Infeara has no office, and no page claims one",
     decodeEntities(html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
 
   const about = textOf(await (await fetch(`${baseURL}/about`)).text());
-  assert.match(about, /Infeara does not have a physical office/i);
+  assert.match(about, /Infeara does not have public office premises/i);
   assert.match(about, /virtual company/i);
-  assert.match(about, /our work is built around travel/i);
-  assert.match(about, /at their site or online/i);
+  assert.match(about, /hybrid service model/i);
+  assert.match(about, /online or at the client premises/i);
   assert.match(about, /We do not imply premises we do not have/i);
 
   const contact = textOf(await (await fetch(`${baseURL}/contact`)).text());
