@@ -562,10 +562,33 @@ export function refreshBlogPosts<
             "Infeara uses a hybrid delivery model, combining remote management with onsite service when a task or project requires physical access, for organisations in Chennai and across India.",
           );
         }
+        if (paragraph.includes("This guide lists ten companies headquartered in Chennai that sell it.")) {
+          return paragraph.replace(
+            "This guide lists ten companies headquartered in Chennai that sell it.",
+            "This guide lists ten companies with a headquarters or operating base in Chennai that sell it.",
+          );
+        }
+        if (paragraph === "- **Chennai headquarters.** The company, or its owner in a public announcement, gives Chennai as its head office.") {
+          return "- **Chennai headquarters or operating base.** The company identifies Chennai as its head office or operating base; a staffed support or delivery centre alone does not qualify. A virtual service-area business may have no public office address.";
+        }
+        if (paragraph.includes("The publisher of this guide: a small, technical company in Chennai")) {
+          return "The publisher of this guide: a small, technical virtual company operating from Chennai, with no public office address and managed IT as its primary practice. It operates customers' infrastructure under an agreed service level, and starts each engagement with an assessment of the existing estate.";
+        }
+        if (paragraph.includes("- **Location:** Chennai, Tamil Nadu. Delivery is remote by default, with onsite attendance arranged where physical access is needed.")) {
+          return "- **Location:** Chennai, Tamil Nadu (operating base; no public office address). Infeara uses hybrid delivery, combining remote management with onsite service when a task or project requires physical access. It serves organisations across India.";
+        }
         return paragraph;
       }),
     }));
 
-    return { ...post, seo, body };
+    const updatedExcerpt =
+      "Ten managed IT services companies with a Chennai headquarters or operating base, chosen against five published criteria and listed alphabetically. A shortlist to check for yourself, not a ranking.";
+    const updatedSeo = {
+      ...seo,
+      description:
+        "Compare 10 managed IT providers with a Chennai headquarters or operating base, including services, locations and official websites. Listed A to Z.",
+    };
+
+    return { ...post, excerpt: updatedExcerpt, seo: updatedSeo, body };
   });
 }
