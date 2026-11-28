@@ -12,7 +12,7 @@ import { company } from "@/lib/content/site";
 export const metadata = pageMetadata({
   title: "IT Services Company in Chennai",
   description:
-    "Infeara is a virtual IT company based in Chennai with no office. We travel to clients across India for managed IT, cybersecurity and infrastructure work.",
+    "Hybrid IT services from Chennai: remote management and onsite support when required, for organisations across India. No public office.",
   path: "/about",
 });
 
@@ -31,9 +31,9 @@ const disciplines = [
   },
 ];
 
-// Infeara has no physical office. The owner asked for that to be said plainly to customers (27 November
-// 2026): a virtual company, work built around travel, and discussions with clients at their site or
-// online. Nothing here claims a default between remote and onsite work, and nothing implies premises.
+// Infeara has no public office address. The owner confirmed hybrid delivery: remote management with
+// onsite service when a task or project requires physical access. Discussions are arranged online or
+// at client premises; this page does not imply a customer-facing office.
 const setup = [
   {
     title: "No office to visit",
@@ -41,11 +41,11 @@ const setup = [
   },
   {
     title: "We travel to you",
-    body: "Our work is built around travel. When a project, an assessment or a hardware replacement needs us on site, we come to your premises.",
+    body: "Our hybrid service model combines remote monitoring and administration with onsite work when a project, assessment or hardware task requires physical access. We travel to your premises when that work needs to be done in person.",
   },
   {
     title: "Discussions online or in person",
-    body: "We talk with clients at their site or online, whichever suits you, before any work is agreed.",
+    body: "We arrange client discussions online or at your site, whichever suits the engagement, before any work is agreed.",
   },
 ];
 
@@ -86,8 +86,9 @@ export default function AboutPage() {
               makes it supportable, and we report against the commitment in plain language.
             </p>
             <p>
-              The company is based in {company.city}, {company.region}, and has no office. We run as a
-              virtual company and travel to our clients; how that works is set out below.
+              Infeara operates from {company.city}, {company.region}, as a virtual company with no public office
+              address. We combine remote management with onsite service when a task requires physical
+              access; how that works is set out below.
             </p>
           </div>
         </div>
@@ -97,8 +98,8 @@ export default function AboutPage() {
         <div className="shell">
           <SectionHeading
             eyebrow="How we are set up"
-            title="No office. A virtual company that comes to you."
-            intro="Infeara does not have a physical office. We run as a virtual company, and our work is built around travel: we go to our clients, and we hold discussions with them at their site or online."
+            title="Hybrid service delivery, without public office premises."
+            intro="Infeara does not have public office premises. We run as a virtual company and combine remote monitoring and administration with onsite service when a task or project requires physical access. Client discussions are arranged online or at the client premises."
           />
 
           <div className="mt-12 grid gap-6 md:grid-cols-3">
@@ -180,7 +181,7 @@ export default function AboutPage() {
             <SectionHeading
               eyebrow="Where we work"
               title="Across India, without an office."
-              intro="We serve organisations across India. Our team works virtually and travels to client sites when the work needs us there."
+              intro="We serve organisations across India through a hybrid service model, combining remote management with travel to client sites when physical work is required."
             />
 
             <dl className="mt-9 space-y-4">

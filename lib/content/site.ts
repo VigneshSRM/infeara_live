@@ -5,7 +5,7 @@ export const company = {
   region: "Tamil Nadu",
   country: "India",
   description:
-    "Managed IT services, cybersecurity and infrastructure support for organisations across India, delivered from Chennai by Infeara Technologies.",
+    "Managed IT services, cybersecurity and infrastructure support for organisations across India, delivered by Infeara Technologies from its Chennai operating base.",
   hours: "Monday to Saturday, 09:00–18:00 IST",
 } as const;
 

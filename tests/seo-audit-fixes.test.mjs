@@ -252,6 +252,15 @@ test("refreshServices and refreshSubservices apply the new wording and leave the
   assert.equal(JSON.stringify(blogsModule.starterBlogPosts), frozenPosts, "the seeded posts were changed in place");
   assert.equal(posts.length, blogsModule.blogPosts.length);
 
+  const directoryPost = posts.find((post) => post.slug === "top-10-managed-it-services-companies-in-chennai");
+  assert.match(directoryPost.excerpt, /Chennai headquarters or operating base/i);
+  assert.match(directoryPost.seo.description, /Chennai headquarters or operating base/i);
+  assert.match(directoryPost.body[0].paragraphs[0], /headquarters or operating base in Chennai/i);
+  assert.match(directoryPost.body[1].paragraphs[1], /Chennai headquarters or operating base/i);
+  assert.match(directoryPost.body[2].paragraphs[17], /virtual company operating from Chennai, with no public office address/i);
+  assert.match(directoryPost.body[2].paragraphs[19], /operating base; no public office address.*hybrid delivery/i);
+  assert.doesNotMatch(JSON.stringify(directoryPost.body), /Delivery is remote by default/i);
+
   assert.equal(JSON.stringify(seededServices), frozenServices, "the seeded services were changed in place");
   assert.equal(JSON.stringify(seededSubservices), frozenSubs, "the seeded focused services were changed in place");
   assert.equal(services.length, 10);
@@ -267,7 +276,16 @@ test("refreshServices and refreshSubservices apply the new wording and leave the
     assert.equal(result.seo.title, page.seoTitle, page.page);
     if (page.kind === "blog") {
       assert.equal(result.title, seededOf(page).title, "the post's own title (its heading) should not change");
-      assert.deepEqual(result.body, seededOf(page).body);
+      const originalBody = seededOf(page).body;
+      if (page.page === "top-10-managed-it-services-companies-in-chennai") {
+        assert.match(result.body[2].paragraphs[19], /hybrid delivery model/i);
+        assert.match(result.body[5].paragraphs[1], /hybrid delivery model/i);
+        assert.doesNotMatch(JSON.stringify(result.body), /Delivery is remote by default/i);
+        assert.equal(result.body[2].paragraphs.length, originalBody[2].paragraphs.length);
+        assert.equal(result.body[5].paragraphs.length, originalBody[5].paragraphs.length);
+      } else {
+        assert.deepEqual(result.body, originalBody);
+      }
       continue;
     }
     assert.equal(result.seo.description, seededOf(page).seo.description, `${page.page}: the description should not change`);
@@ -279,9 +297,32 @@ test("refreshServices and refreshSubservices apply the new wording and leave the
       assert.deepEqual(result.faqs, page.body.faqs);
     } else {
       assert.equal(result.intro, seededOf(page).intro, `${page.page}: text without a refreshed body should be as seeded`);
-      assert.deepEqual(result.faqs, seededOf(page).faqs);
+      const expectedFaqs =
+        page.kind === "service" && page.page === "outsourcing-remote-support"
+          ? seededOf(page).faqs.map((faq) => ({
+              ...faq,
+              answer:
+                faq.question === "Do you provide on-site support?"
+                  ? "Yes. Our service model is hybrid. We provide remote support where it is appropriate and arrange onsite service whenever a task needs physical access. Visits are planned with the client and recorded against the relevant asset history."
+                  : faq.answer,
+            }))
+          : seededOf(page).faqs;
+      assert.deepEqual(result.faqs, expectedFaqs);
     }
   }
+
+  const originalFaqGroups = JSON.stringify(faqsModule.faqGroups);
+  const faqFallback = refresh.refreshFaqGroups(faqsModule.faqGroups);
+  assert.deepEqual(JSON.stringify(faqsModule.faqGroups), originalFaqGroups, "the seeded FAQ groups were changed in place");
+  const allFaqFallbacks = faqFallback.flatMap((group) => group.items);
+  assert.match(
+    allFaqFallbacks.find((faq) => faq.question === "Where is Infeara based?").answer,
+    /no public office address.*hybrid service model/i,
+  );
+  assert.match(
+    allFaqFallbacks.find((faq) => faq.question === "Do you provide on-site support?").answer,
+    /service model is hybrid/i,
+  );
 
   // Something that is not in the refresh passes through untouched.
   const stranger = { slug: "not-listed", intro: "i", deliverables: [], outcomes: [], faqs: [], seo: { title: "t", description: "d" } };
@@ -290,11 +331,12 @@ test("refreshServices and refreshSubservices apply the new wording and leave the
 
 test("the code fallback reads through the refresh, and the seeded lists are not edited", () => {
   const index = text("lib/content/index.ts");
-  assert.ok(index.includes('import { refreshBlogPosts, refreshServices } from "./copy-refresh";'));
+  assert.ok(index.includes('import { refreshBlogPosts, refreshFaqGroups, refreshServices } from "./copy-refresh";'));
   assert.ok(index.includes("const codeBlogs = refreshBlogPosts(codeBlogPosts);"));
   assert.ok(index.includes("return sortNewestFirst(codeBlogs);"));
   assert.ok(index.includes("return codeBlogs.find((post) => post.slug === slug) ?? null;"));
   assert.ok(index.includes("const codeServices = refreshServices(services);"));
+  assert.ok(index.includes("return refreshFaqGroups(faqGroups);"));
   assert.ok(index.includes("return [...codeServices].sort((a, b) => a.order - b.order);"));
   assert.ok(index.includes("return codeServices.find((service) => service.slug === slug) ?? null;"));
 
@@ -304,6 +346,40 @@ test("the code fallback reads through the refresh, and the seeded lists are not 
 
   // The generator for the seed reads the three lists directly, so it never sees the refreshed wording.
   assert.ok(!text("scripts/generate-resource-seed.mjs").includes("copy-refresh"));
+});
+
+test("analytics respects consent, tracks App Router page views, and records successful lead submissions", () => {
+  const analytics = text("components/analytics/Analytics.tsx");
+  assert.match(analytics, /if \(!granted \|\| !GA_ID \|\| pathname\.startsWith\("\/admin"\)\) return;/);
+  assert.match(analytics, /send_page_view: false/);
+  assert.match(analytics, /gtagWindow\.gtag\?\.\("event", "page_view"/);
+  assert.match(analytics, /\[granted, pathname\]/);
+  assert.match(analytics, /infeara-consent/);
+
+  const form = text("components/site/ContactForm.tsx");
+  const responseCheck = form.indexOf("if (!response.ok)");
+  const leadEvent = form.indexOf('gtag?.("event", "generate_lead"');
+  const success = form.indexOf('setStatus("success")');
+  assert.ok(responseCheck >= 0 && leadEvent > responseCheck && leadEvent < success, "lead conversion fires only after the API accepts it");
+  assert.match(form, /method: "contact_form"/);
+  assert.doesNotMatch(form.slice(leadEvent, success), /email|phone|name|message/i, "analytics receives no contact-form personal data");
+});
+
+test("Organization structured data does not invent a visitor address for the virtual service-area company", () => {
+  const jsonLd = text("components/seo/JsonLd.tsx");
+  assert.match(jsonLd, /"@type": "Organization"/);
+  assert.match(jsonLd, /areaServed: \{ "@type": "Country", name: "India" \}/);
+  assert.doesNotMatch(jsonLd, /\baddress:\s*\{/);
+});
+
+test("the public company description separates Chennai operating base from a public office", () => {
+  const about = text("app/about/page.tsx");
+  assert.match(about, /operates from \{company\.city\}, \{company\.region\}/);
+  assert.match(about, /no public office address/i);
+  assert.match(about, /Our hybrid service model/i);
+  const metadata = about.match(/description:\s*\n\s*"([^"]+)"/);
+  assert.ok(metadata, "the About page has a search description");
+  assert.ok(metadata[1].length <= 160, `About description is ${metadata[1].length} characters`);
 });
 
 /* ── The SQL ─────────────────────────────────────────────────────────────── */
