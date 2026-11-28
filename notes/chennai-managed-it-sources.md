@@ -5,7 +5,7 @@ The post is `/blogs/top-10-managed-it-services-companies-in-chennai` (code: `lat
 note is the evidence trail: which pages were read, on which day, and who was considered and left
 out. `tests/blog-directory.test.mjs` fails if a listed company's website is missing from here.
 
-**Checked on 11 November 2026.** Everything below is read from the company's own website unless
+**Third-party company-source check: 11 November 2026. Infeara operating-base and hybrid-service confirmation: 29 November 2026.** Everything below is read from the company's own website unless
 a line says otherwise. Directory and ranking sites (IndiaMART, GoodFirms, RevenueBase, listicles on
 news sites) were used only to find names to look at. No sentence in the post is taken from one.
 
