@@ -181,7 +181,7 @@ export default function AboutPage() {
             <SectionHeading
               eyebrow="Where we work"
               title="Across India, without an office."
-              intro="We serve organisations across India. Our team works virtually and travels to client sites when the work needs us there."
+              intro="We serve organisations across India through a hybrid service model, combining remote management with travel to client sites when physical work is required."
             />
 
             <dl className="mt-9 space-y-4">
