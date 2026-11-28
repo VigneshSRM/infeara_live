@@ -5,6 +5,10 @@ import { usePathname } from "next/navigation";
 
 const GA_ID = process.env.NEXT_PUBLIC_GA4_ID;
 
+type GtagWindow = Window & {
+  gtag?: (...args: unknown[]) => void;
+};
+
 export function Analytics() {
   const pathname = usePathname();
   const [granted, setGranted] = useState(false);
@@ -17,26 +21,38 @@ export function Analytics() {
   }, []);
 
   useEffect(() => {
-    if (!granted || !GA_ID) return;
-    if (pathname.startsWith("/admin")) return;
-    if (document.getElementById("ga4-script")) return;
+    if (!granted || !GA_ID || pathname.startsWith("/admin")) return;
 
-    const script = document.createElement("script");
-    script.id = "ga4-script";
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
-    document.head.appendChild(script);
+    const existingScript = document.getElementById("ga4-script");
+    const gtagWindow = window as GtagWindow;
 
-    const inline = document.createElement("script");
-    inline.id = "ga4-init";
-    inline.textContent = [
-      "window.dataLayer = window.dataLayer || [];",
-      "function gtag(){dataLayer.push(arguments);}",
-      "gtag('js', new Date());",
-      `gtag('config', '${GA_ID}', { anonymize_ip: true });`,
-    ].join("");
-    document.head.appendChild(inline);
-  }, [granted]);
+    if (!existingScript) {
+      const script = document.createElement("script");
+      script.id = "ga4-script";
+      script.async = true;
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+      document.head.appendChild(script);
+
+      const inline = document.createElement("script");
+      inline.id = "ga4-init";
+      inline.textContent = [
+        "window.dataLayer = window.dataLayer || [];",
+        "function gtag(){dataLayer.push(arguments);}",
+        "gtag('js', new Date());",
+        // Page views are sent explicitly below on initial load and every App Router navigation.
+        `gtag('config', '${GA_ID}', { anonymize_ip: true, send_page_view: false });`,
+      ].join("");
+      document.head.appendChild(inline);
+    }
+
+    // Consent is required before this effect runs. Explicit page views avoid missing client-side
+    // route changes after the GA4 library has already been installed.
+    gtagWindow.gtag?.("event", "page_view", {
+      page_path: pathname,
+      page_location: window.location.href,
+      page_title: document.title,
+    });
+  }, [granted, pathname]);
 
   return null;
 }
