@@ -114,9 +114,9 @@ export default function OpportunitiesPage() {
                 upgrade, and the change note that makes the next person&apos;s job possible.
               </p>
               <p>
-                Most delivery is remote from {company.city}, with onsite visits where a task needs
-                physical access. Roles state their location, type and level rather than leaving it to
-                inference.
+                We are a virtual company with no office, and we travel to client sites where a task
+                needs physical access. Roles state their location, type and level rather than leaving
+                it to inference.
               </p>
             </div>
 

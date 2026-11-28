@@ -12,7 +12,7 @@ import { company } from "@/lib/content/site";
 export const metadata = pageMetadata({
   title: "IT Services Company in Chennai",
   description:
-    "Learn about Infeara Technologies, a Chennai-based team providing managed IT, cybersecurity and infrastructure services for organisations across India.",
+    "Infeara is a virtual IT company based in Chennai with no office. We travel to clients across India for managed IT, cybersecurity and infrastructure work.",
   path: "/about",
 });
 
@@ -28,6 +28,24 @@ const disciplines = [
   {
     title: "Engineering",
     body: "Security assessment, hardening, automation and the design work that sits between an operational problem and a durable fix.",
+  },
+];
+
+// Infeara has no physical office. The owner asked for that to be said plainly to customers (27 November
+// 2026): a virtual company, work built around travel, and discussions with clients at their site or
+// online. Nothing here claims a default between remote and onsite work, and nothing implies premises.
+const setup = [
+  {
+    title: "No office to visit",
+    body: "There are no office premises, so there is no address to turn up at. The way to reach us is the enquiry form: we reply and arrange the conversation.",
+  },
+  {
+    title: "We travel to you",
+    body: "Our work is built around travel. When a project, an assessment or a hardware replacement needs us on site, we come to your premises.",
+  },
+  {
+    title: "Discussions online or in person",
+    body: "We talk with clients at their site or online, whichever suits you, before any work is agreed.",
   },
 ];
 
@@ -68,10 +86,36 @@ export default function AboutPage() {
               makes it supportable, and we report against the commitment in plain language.
             </p>
             <p>
-              The company is based in {company.city}, {company.region}. Delivery is remote by default,
-              with onsite attendance where physical work requires it.
+              The company is based in {company.city}, {company.region}, and has no office. We run as a
+              virtual company and travel to our clients; how that works is set out below.
             </p>
           </div>
+        </div>
+      </section>
+
+      <section className="border-t border-navy/10 bg-ivory py-20 md:py-28">
+        <div className="shell">
+          <SectionHeading
+            eyebrow="How we are set up"
+            title="No office. A virtual company that comes to you."
+            intro="Infeara does not have a physical office. We run as a virtual company, and our work is built around travel: we go to our clients, and we hold discussions with them at their site or online."
+          />
+
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {setup.map((item, index) => (
+              <div key={item.title} className="rounded-[var(--radius-card)] border border-navy/10 p-7">
+                <span className="font-display text-sm text-blue">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <h3 className="mt-5 font-heading text-[1.05rem] font-semibold text-navy">{item.title}</h3>
+                <p className="mt-3 text-[0.92rem] leading-relaxed text-charcoal/70">{item.body}</p>
+              </div>
+            ))}
+          </div>
+
+          <p className="mt-10 max-w-[44rem] border-l-2 border-coral/60 pl-4 text-[0.95rem] leading-relaxed text-charcoal/75">
+            We would rather say this plainly than let a website suggest premises we do not have.
+          </p>
         </div>
       </section>
 
@@ -135,12 +179,13 @@ export default function AboutPage() {
           <div>
             <SectionHeading
               eyebrow="Where we work"
-              title="India, delivered from Chennai."
-              intro="We serve organisations across India. Remote delivery keeps response fast for most work; onsite attendance is arranged when a task needs physical access."
+              title="Across India, without an office."
+              intro="We serve organisations across India. Our team works virtually and travels to client sites when the work needs us there."
             />
 
             <dl className="mt-9 space-y-4">
               {[
+                { term: "Office", detail: "None. We are a virtual company." },
                 { term: "Base", detail: `${company.city}, ${company.region}, ${company.country}` },
                 { term: "Coverage", detail: "Clients across India" },
                 { term: "Hours", detail: company.hours },
@@ -163,6 +208,7 @@ export default function AboutPage() {
 
             <div className="mt-8 space-y-4">
               {[
+                "We do not imply premises we do not have. Infeara has no physical office.",
                 "We do not publish client logos or outcomes without written permission.",
                 "We do not quote certifications, partnership tiers or audit attestations we have not been awarded.",
                 "We do not present borrowed scale as our own.",
