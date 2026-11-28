@@ -348,6 +348,40 @@ test("the code fallback reads through the refresh, and the seeded lists are not 
   assert.ok(!text("scripts/generate-resource-seed.mjs").includes("copy-refresh"));
 });
 
+test("analytics respects consent, tracks App Router page views, and records successful lead submissions", () => {
+  const analytics = text("components/analytics/Analytics.tsx");
+  assert.match(analytics, /if \(!granted \|\| !GA_ID \|\| pathname\.startsWith\("\/admin"\)\) return;/);
+  assert.match(analytics, /send_page_view: false/);
+  assert.match(analytics, /gtagWindow\.gtag\?\.\("event", "page_view"/);
+  assert.match(analytics, /\[granted, pathname\]/);
+  assert.match(analytics, /infeara-consent/);
+
+  const form = text("components/site/ContactForm.tsx");
+  const responseCheck = form.indexOf("if (!response.ok)");
+  const leadEvent = form.indexOf('gtag?.("event", "generate_lead"');
+  const success = form.indexOf('setStatus("success")');
+  assert.ok(responseCheck >= 0 && leadEvent > responseCheck && leadEvent < success, "lead conversion fires only after the API accepts it");
+  assert.match(form, /method: "contact_form"/);
+  assert.doesNotMatch(form.slice(leadEvent, success), /email|phone|name|message/i, "analytics receives no contact-form personal data");
+});
+
+test("Organization structured data does not invent a visitor address for the virtual service-area company", () => {
+  const jsonLd = text("components/seo/JsonLd.tsx");
+  assert.match(jsonLd, /"@type": "Organization"/);
+  assert.match(jsonLd, /areaServed: \{ "@type": "Country", name: "India" \}/);
+  assert.doesNotMatch(jsonLd, /\baddress:\s*\{/);
+});
+
+test("the public company description separates Chennai operating base from a public office", () => {
+  const about = text("app/about/page.tsx");
+  assert.match(about, /operates from \{company\.city\}, \{company\.region\}/);
+  assert.match(about, /no public office address/i);
+  assert.match(about, /Our service model is hybrid/i);
+  const metadata = about.match(/description:\s*\n\s*"([^"]+)"/);
+  assert.ok(metadata, "the About page has a search description");
+  assert.ok(metadata[1].length <= 160, `About description is ${metadata[1].length} characters`);
+});
+
 /* ── The SQL ─────────────────────────────────────────────────────────────── */
 
 test("the migration on disk is exactly what the generator makes from the content", async () => {
