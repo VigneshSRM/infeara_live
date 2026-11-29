@@ -624,7 +624,7 @@ export const servicePageContentRefresh: ServicePageContentRefresh[] = [
     seoDescription: "Cybersecurity services for businesses: security assessments, vulnerability remediation, endpoint and firewall controls, monitoring and incident coordination.",
     extraFaqs: [
       { question: "Can you take over security tools already deployed in our business?", answer: "We can review and, where the platform and access model are supportable, help administer existing endpoint, firewall and monitoring tools. The assessment checks licensing, configuration, alert ownership, integration and the current operating process before responsibility is agreed. Tool ownership and vendor escalation remain explicit in the service scope." },
-      { question: "Do you provide a security report with remediation priorities?", answer: "Yes. The agreed assessment produces a report that separates verified findings from observations, explains business impact and recommends corrective actions. Each action can be assigned an owner and priority. The report describes the systems and test boundaries covered; it is not a certification or guarantee that every vulnerability has been found." }
+      { question: "Do you provide a security report with remediation priorities?", answer: "Yes. The agreed assessment produces a report that separates verified findings from observations, explains business impact and recommends corrective actions. Each action can be assigned an owner and priority. The report describes the systems and test boundaries covered; it does not claim that every vulnerability has been found." }
     ]
   },
   {
@@ -732,7 +732,7 @@ export const servicePageContentRefresh: ServicePageContentRefresh[] = [
     seoDescription: "LLM development for retrieval-augmented generation, tool orchestration, evaluation and controlled business application deployment.",
     extraFaqs: [
       { question: "When is retrieval-augmented generation preferable to model fine-tuning?", answer: "Retrieval is often suitable when answers must use current or private reference material that changes over time and access must follow document permissions. Fine-tuning may be considered for repeatable behaviour or specialised formats when an evaluation shows it is appropriate. The decision depends on the task, data rights, update frequency, quality and operating cost." },
-      { question: "How do you reduce hallucinations in an LLM application?", answer: "Controls can include retrieval from approved sources, source-aware response formats, constrained tools, explicit refusal rules, evaluation sets and human review for higher-risk outputs. These measures reduce known failure modes but cannot guarantee every generated answer is correct. The application should make uncertainty visible and provide a route to verify important information." }
+      { question: "How do you reduce hallucinations in an LLM application?", answer: "Controls can include retrieval from approved sources, source-aware response formats, constrained tools, explicit refusal rules, evaluation sets and human review for higher-risk outputs. These measures reduce known failure modes but cannot make every generated answer correct. The application should make uncertainty visible and provide a route to verify important information." }
     ]
   },
   { kind: "subservice", page: "ai-automations/it-infrastructure-ai-automations",
