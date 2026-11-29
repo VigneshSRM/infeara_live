@@ -4,6 +4,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumbs, breadcrumbSchema } from "@/components/site/Breadcrumbs";
 import { CtaBand } from "@/components/site/CtaBand";
 import { Figure } from "@/components/site/Figure";
+import { FaqList, faqSchema } from "@/components/site/FaqList";
 import { PageFrame } from "@/components/site/PageFrame";
 import { PageHero } from "@/components/site/PageHero";
 import { figureImage } from "@/lib/site-images";
@@ -57,6 +58,7 @@ export default async function ItInfrastructureCorePage() {
   return (
     <>
       <JsonLd data={schema} />
+      <JsonLd data={faqSchema(service.faqs)} />
       <JsonLd data={breadcrumbSchema(crumbs)} />
       <PageFrame>
         <PageHero
@@ -119,6 +121,18 @@ export default async function ItInfrastructureCorePage() {
                 <ServiceCard key={subservice.slug} service={subservice} index={index} />
               ))}
             </div>
+          </div>
+        </section>
+
+
+        <section className="border-y border-navy/10 bg-ivory py-20 md:py-28">
+          <div className="shell grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+            <SectionHeading
+              eyebrow="Questions"
+              title="What clients ask first."
+              intro="Practical answers about infrastructure scope, supported platforms and handover."
+            />
+            <FaqList items={service.faqs} idPrefix="it-infrastructure-faq" />
           </div>
         </section>
 
