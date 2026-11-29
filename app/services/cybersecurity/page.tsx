@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbSchema } from "@/components/site/Breadcrumbs";
 import { CtaBand } from "@/components/site/CtaBand";
-import { FaqList } from "@/components/site/FaqList";
+import { FaqList, faqSchema } from "@/components/site/FaqList";
 import { Figure } from "@/components/site/Figure";
 import { PageFrame } from "@/components/site/PageFrame";
 import { PageHero } from "@/components/site/PageHero";
@@ -53,6 +53,7 @@ export default async function CybersecurityCorePage() {
   return (
     <>
       <JsonLd data={schema} />
+      <JsonLd data={faqSchema(service.faqs)} />
       <JsonLd data={breadcrumbSchema(crumbs)} />
       <PageFrame>
         <PageHero
