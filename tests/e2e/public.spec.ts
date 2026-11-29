@@ -300,6 +300,15 @@ test("an address under /blogs that is not a post is a 404", async ({ page }) => 
   expect(response?.status()).toBe(404);
 });
 
+test("with no role published, the careers list says so and an address under it that is not a role is a 404", async ({ page }) => {
+  // These run with no database, so no role exists: the site must not invent one.
+  await page.goto("/careers/opportunities");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("No open roles today");
+  await expect(page.getByRole("link", { name: "View role" })).toHaveCount(0);
+  const response = await page.goto("/careers/opportunities/this-role-does-not-exist");
+  expect(response?.status()).toBe(404);
+});
+
 test("the white papers page says plainly that none are published, and offers somewhere to read", async ({ page }) => {
   await page.goto("/white-papers");
   await expect(page.locator("main")).toContainText("We have not published any white papers yet");

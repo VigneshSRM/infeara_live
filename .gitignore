@@ -29,3 +29,4 @@ supabase/apply/*
 !supabase/apply/05-resource-modules.sql
 !supabase/apply/06-blog-top-10-managed-it-chennai.sql
 !supabase/apply/07-seo-audit-copy.sql
+!supabase/apply/08-careers.sql

@@ -49,8 +49,8 @@ export function ConsentBanner() {
             Analytics cookies are optional
           </h2>
           <p id="consent-description" className="mt-2 text-[0.82rem] leading-relaxed text-ivory/65">
-            The site works without them. If you allow analytics, we use Google Analytics to understand
-            which pages are useful. Nothing is loaded before you choose. Read the{" "}
+            The site works without them. If you allow analytics, we use Google Analytics and Vercel Web
+            Analytics to understand which pages are useful. Nothing is loaded before you choose. Read the{" "}
             <Link href="/legal/cookies" className="underline decoration-ivory/30 underline-offset-4 hover:text-ivory">
               cookie policy
             </Link>

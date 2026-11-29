@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { blogPosts as codeBlogPosts, sortNewestFirst } from "./blogs";
+import { openRoles as codeOpenRoles, type Role } from "./careers";
 import { caseStudies as codeCaseStudies, type CaseStudy } from "./case-studies";
 import { refreshBlogPosts, refreshFaqGroups, refreshServices } from "./copy-refresh";
 import { industries, industryBySlug } from "./industries";
@@ -19,6 +20,8 @@ import {
   dbInsights,
   dbLegalDocument,
   dbLegalDocuments,
+  dbRole,
+  dbRoles,
   dbService,
   dbServices,
   dbSubservice,
@@ -180,4 +183,20 @@ export const getWhitePaper = cache(async (slug: string): Promise<WhitePaper | nu
   const result = await dbWhitePaper(slug);
   if (result.ok) return result.data;
   return codeWhitePapers.find((paper) => paper.slug === slug) ?? null;
+});
+
+/**
+ * The roles people can apply for now. The code list is empty, so before the table exists, or if the database
+ * cannot be reached, the site shows its "no open roles" page rather than anything made up.
+ */
+export async function listOpenRoles(): Promise<Role[]> {
+  const result = await dbRoles();
+  if (result.ok) return result.data;
+  return codeOpenRoles;
+}
+
+export const getOpenRole = cache(async (slug: string): Promise<Role | null> => {
+  const result = await dbRole(slug);
+  if (result.ok) return result.data;
+  return codeOpenRoles.find((role) => role.slug === slug) ?? null;
 });

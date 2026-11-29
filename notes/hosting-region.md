@@ -9,7 +9,7 @@ The owner asked which region the server is hosted in, and asked for it to be in 
 | :--- | :--- | :--- |
 | Vercel Functions: the page renderer, the five-minute rebuilds of public pages, the staff area, `POST /api/contact` and the check in front of `/admin` | **Was `iad1`, Washington, D.C., USA. Now `bom1`, Mumbai, India** (since 27 November). | The deployment record's `regions` field, and the second part of the `X-Vercel-Id` header (below). |
 | Files and pages that Vercel caches | Vercel's CDN, at the edge nearest each visitor, wherever the functions run | Vercel's documentation on regions and the CDN. |
-| Database (Supabase) | **Was Sydney, Australia (`ap-southeast-2`). Now Mumbai, India (`ap-south-1`)** (since 28 November). | Supabase's record of the project (`region`), and public DNS: `db.<project ref>.supabase.co` has one address, in Amazon's range (AS16509), which ipinfo.io places in Mumbai for the new project (ref `kbelphvjlsvbsktgriwc`) and in Sydney for the old one (ref `plxnxfqudvvqmieptyei`). |
+| Database (Supabase) | **Was Sydney, Australia (`ap-southeast-2`). Now Mumbai, India (`ap-south-1`)** (since 28 November). | Supabase's record of the project (`region`), and public DNS: `db.<project ref>.supabase.co` has one address, in Amazon's range (AS16509), which ipinfo.io places in Mumbai for the new project (ref `kbelphvjlsvbsktgriwc`) and in Sydney for the old one (ref `plxnxfqudvvqmieptyei`, deleted on 28 November 2026). |
 | Build machines | Vercel's, not chosen by the project (the build log says Washington, D.C.) | Not changed. A build is not a request: no visitor's data passes through it. |
 
 ## What changed

@@ -16,6 +16,7 @@ const items = [
   { href: "/admin/blogs", label: "Blogs" },
   { href: "/admin/case-studies", label: "Case studies" },
   { href: "/admin/white-papers", label: "White papers" },
+  { href: "/admin/careers", label: "Careers" },
   { href: "/admin/legal", label: "Legal" },
   { href: "/admin/faqs", label: "FAQs" },
   { href: "/admin/media", label: "Media" },

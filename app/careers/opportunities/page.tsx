@@ -8,7 +8,8 @@ import { PageHero } from "@/components/site/PageHero";
 import { figureImage } from "@/lib/site-images";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SectionHeading } from "@/components/site/SectionHeading";
-import { openRoles, disciplines } from "@/lib/content/careers";
+import { listOpenRoles } from "@/lib/content";
+import { dayLabel, disciplines, employmentTypeLabel, locationLabel, rolePath, type Role } from "@/lib/content/careers";
 import { company } from "@/lib/content/site";
 import { pageMetadata } from "@/lib/metadata";
 import { SITE_URL } from "@/lib/site";
@@ -20,57 +21,40 @@ export const metadata: Metadata = pageMetadata({
   path: "/careers/opportunities",
 });
 
-const employmentType: Record<string, string> = {
-  "Full time": "FULL_TIME",
-  Contract: "CONTRACTOR",
-  Internship: "INTERN",
-};
+// A list of the roles' own pages. The full JobPosting data is on each role's page, where the description
+// is, which is where search engines want it.
+function roleListSchema(roles: Role[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: `Open roles at ${company.name}`,
+    itemListElement: roles.map((role, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: role.title,
+      url: `${SITE_URL}${rolePath(role.slug)}`,
+    })),
+  };
+}
 
-const jobPostingSchema = {
-  "@context": "https://schema.org",
-  "@type": "ItemList",
-  name: "Open roles at Infeara Technologies",
-  itemListElement: openRoles.map((role, index) => ({
-    "@type": "ListItem",
-    position: index + 1,
-    item: {
-      "@type": "JobPosting",
-      title: role.title,
-      description: role.summary,
-      employmentType: employmentType[role.type] ?? role.type,
-      hiringOrganization: {
-        "@type": "Organization",
-        name: company.name,
-        sameAs: SITE_URL,
-      },
-      jobLocation: {
-        "@type": "Place",
-        address: {
-          "@type": "PostalAddress",
-          addressLocality: company.city,
-          addressRegion: company.region,
-          addressCountry: "IN",
-        },
-      },
-      url: `${SITE_URL}/careers/opportunities#${role.slug}`,
-    },
-  })),
-};
-
-// The header menu lists the sub-services published in the admin, so refresh it like the other public pages.
+// The roles come from the admin (Admin → Careers) and the header menu lists the sub-services published
+// there, so refresh the page like the other public ones. A role whose closing day has passed drops out
+// within five minutes: the database stops returning it.
 export const revalidate = 300;
 
-export default function OpportunitiesPage() {
+export default async function OpportunitiesPage() {
+  const roles = await listOpenRoles();
+
   return (
     <PageFrame>
-      {openRoles.length > 0 ? <JsonLd data={jobPostingSchema} /> : null}
+      {roles.length > 0 ? <JsonLd data={roleListSchema(roles)} /> : null}
 
       <PageHero
         image={figureImage(4)}
         eyebrow="Careers · Open roles"
-        title={openRoles.length > 0 ? "Open IT engineering roles in Chennai." : "No open roles today. Share your interest."}
+        title={roles.length > 0 ? "Open IT engineering roles." : "No open roles today. Share your interest."}
         intro={
-          openRoles.length > 0
+          roles.length > 0
             ? "Every role below is a live vacancy with a stated scope. If nothing matches today, the application form still reaches the engineering team."
             : "No role is published today. The application form still reaches the engineering team, and speculative applications are read."
         }
@@ -94,7 +78,7 @@ export default function OpportunitiesPage() {
 
             <div className="mt-9 grid gap-4 sm:grid-cols-3">
               {[
-                { label: "Open roles", value: String(openRoles.length) },
+                { label: "Open roles", value: String(roles.length) },
                 { label: "Base", value: `${company.city}, India` },
                 { label: "Disciplines", value: String(disciplines.length) },
               ].map((item) => (
@@ -152,23 +136,25 @@ export default function OpportunitiesPage() {
         <div className="shell">
           <SectionHeading
             eyebrow="Openings"
-            title={openRoles.length > 0 ? "Current vacancies." : "No published vacancies."}
+            title={roles.length > 0 ? "Current vacancies." : "No published vacancies."}
             intro={
-              openRoles.length > 0
+              roles.length > 0
                 ? "Each role links to its full description and to the application form."
                 : "We do not have a published vacancy at this time. Applications still reach the team, and speculative ones are read."
             }
           />
 
-          {openRoles.length > 0 ? (
+          {roles.length > 0 ? (
             <ul className="mt-12 divide-y divide-navy/10 border-y border-navy/10">
-              {openRoles.map((role) => (
+              {roles.map((role) => (
                 <li key={role.slug} id={role.slug} className="scroll-mt-28 py-7">
                   <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-start lg:gap-10">
                     <div>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                         <h3 className="font-heading text-[1.12rem] font-semibold text-navy">
-                          {role.title}
+                          <Link href={rolePath(role.slug)} className="underline-offset-4 hover:underline">
+                            {role.title}
+                          </Link>
                         </h3>
                         <span className="rounded-sm border border-blue/30 px-2.5 py-1 font-heading text-[10px] uppercase tracking-[0.14em] text-blue">
                           {role.team}
@@ -182,40 +168,36 @@ export default function OpportunitiesPage() {
                       <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 font-heading text-[10px] uppercase tracking-[0.16em] text-charcoal/55">
                         <div className="flex gap-2">
                           <dt>Location</dt>
-                          <dd className="text-charcoal/75">{role.location}</dd>
+                          <dd className="text-charcoal/75">{locationLabel(role)}</dd>
                         </div>
                         <div className="flex gap-2">
                           <dt>Type</dt>
-                          <dd className="text-charcoal/75">{role.type}</dd>
+                          <dd className="text-charcoal/75">{employmentTypeLabel[role.type]}</dd>
                         </div>
-                        <div className="flex gap-2">
-                          <dt>Experience</dt>
-                          <dd className="text-charcoal/75">{role.experience}</dd>
-                        </div>
+                        {role.experience ? (
+                          <div className="flex gap-2">
+                            <dt>Experience</dt>
+                            <dd className="text-charcoal/75">{role.experience}</dd>
+                          </div>
+                        ) : null}
+                        {role.closesOn ? (
+                          <div className="flex gap-2">
+                            <dt>Apply by</dt>
+                            <dd className="text-charcoal/75">{dayLabel(role.closesOn)}</dd>
+                          </div>
+                        ) : null}
                       </dl>
-
-                      {role.responsibilities.length > 0 ? (
-                        <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
-                          {role.responsibilities.map((item) => (
-                            <li
-                              key={item}
-                              className="flex items-start gap-2.5 text-[0.88rem] leading-relaxed text-charcoal/70"
-                            >
-                              <span
-                                aria-hidden="true"
-                                className="mt-[0.45rem] h-1 w-1 shrink-0 rounded-full bg-blue/60"
-                              />
-                              {item}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
                     </div>
 
-                    <Link href="#apply" className="btn-outline shrink-0 text-sm">
-                      Apply for this role
-                      <span aria-hidden="true">→</span>
-                    </Link>
+                    <div className="flex flex-wrap gap-3 lg:flex-col lg:items-stretch">
+                      <Link href={rolePath(role.slug)} className="btn-solid shrink-0 justify-center text-sm">
+                        View role
+                        <span aria-hidden="true">→</span>
+                      </Link>
+                      <Link href={`${rolePath(role.slug)}#apply`} className="btn-outline shrink-0 justify-center text-sm">
+                        Apply
+                      </Link>
+                    </div>
                   </div>
                 </li>
               ))}
@@ -284,7 +266,7 @@ export default function OpportunitiesPage() {
           </div>
 
           <div>
-            <ApplicationForm />
+            <ApplicationForm roles={roles} />
           </div>
         </div>
       </section>

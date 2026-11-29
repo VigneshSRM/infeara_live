@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Analytics } from "@/components/analytics/Analytics";
-import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
+import { VercelAnalytics } from "@/components/analytics/VercelAnalytics";
 import { JsonLd, organizationSchema, websiteSchema } from "@/components/seo/JsonLd";
 import { ConsentBanner } from "@/components/site/ConsentBanner";
 import { SITE_TITLE_SUFFIX } from "@/lib/seo/limits";

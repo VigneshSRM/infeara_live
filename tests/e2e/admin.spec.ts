@@ -20,6 +20,8 @@ const protectedRoutes = [
   "/admin/audit",
   "/admin/blogs",
   "/admin/blogs/new",
+  "/admin/careers",
+  "/admin/careers/new",
   "/admin/case-studies",
   "/admin/case-studies/new",
   "/admin/faqs",

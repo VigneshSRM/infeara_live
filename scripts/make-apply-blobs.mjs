@@ -8,7 +8,8 @@
 //
 //   node scripts/make-apply-blobs.mjs
 //   → supabase/apply/01-schema.sql, 02-seed.sql, 03-lead-notes.sql, 04-core-services.sql,
-//     05-resource-modules.sql, 06-blog-top-10-managed-it-chennai.sql, 07-seo-audit-copy.sql
+//     05-resource-modules.sql, 06-blog-top-10-managed-it-chennai.sql, 07-seo-audit-copy.sql,
+//     08-careers.sql
 //
 // Run 01 first, then 02, each as a fresh query in the SQL editor. 03 adds the lead
 // notes chat and can be run at any time after 01 (it is safe to run again). 04 is for a
@@ -19,9 +20,10 @@
 // Managed IT Services Companies in Chennai", to a database that has already run 05 (safe to run
 // again: a post that exists is left alone). 07 puts the place name into the search titles of the
 // 28 service pages and gives four thin pages fuller text, from the SEO audit of 21 November 2026
-// (safe to run again: a page an editor has changed in the admin is left as it is).
+// (safe to run again: a page an editor has changed in the admin is left as it is). 08 adds the table the open roles
+// are kept in, so they can be managed under Careers in the admin (safe to run again; it adds no roles).
 //
-// 01 and 02 are large and stay out of git. 03, 04, 05, 06 and 07 ARE committed, so they can be
+// 01 and 02 are large and stay out of git. 03, 04, 05, 06, 07 and 08 ARE committed, so they can be
 // copied straight from GitHub; tests check they still match their migrations, so run this
 // script again whenever a migration they come from changes. (05 is generated from two
 // files: the second is itself generated, by scripts/generate-resource-seed.mjs; 06 comes from a
@@ -65,6 +67,11 @@ const targets = [
     ["supabase/migrations/20261121120000_seo_audit_copy.sql"],
     "supabase/apply/07-seo-audit-copy.sql",
     "SEO audit: place names in 28 search titles, fuller text on 4 service pages",
+  ],
+  [
+    ["supabase/migrations/20261129120000_careers.sql"],
+    "supabase/apply/08-careers.sql",
+    "open roles, managed under Careers in the admin",
   ],
   [
     ["supabase/migrations/20261129210000_service_page_content_refresh.sql"],

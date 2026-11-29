@@ -8,7 +8,8 @@
 //   * every page repeats the site name and locale in its Open Graph block, because a page's own
 //     openGraph replaces the layout's instead of adding to it;
 //   * robots.txt names no Host directive (Yandex-only, withdrawn in 2018);
-//   * the Organization data says where the company is, and publishes no mailbox.
+//   * the Organization data says where the company works from and whom it serves, names no office, and
+//     publishes no mailbox or phone.
 //
 // No build, no server. limits.ts imports nothing, so it is compiled in memory with the project's
 // own TypeScript and loaded from a data: URL. The other checks read source text.

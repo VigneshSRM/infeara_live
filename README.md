@@ -69,19 +69,24 @@ cannot change a project's Function Region, and a file in git is reviewed and sur
 - **The database is in Mumbai too.** Since 28 November 2026 the site reads and writes a Supabase project in
   `ap-south-1` (South Asia, Mumbai). Until then it was a project in Sydney (`ap-southeast-2`). Supabase cannot
   change a project's region, so this was a move to a new project: `notes/supabase-mumbai-migration.md` records
-  what was copied, what was not (leads, other staff accounts, drafts and uploaded files stayed in the old
-  Sydney project, which was not touched), what the owner still has to do, and how to go back. A request is now
-  served and queried inside India. Pages are still cached on Vercel's edge near each visitor and analytics is
-  Google's, so no page may claim that *all* data stays in India.
+  what was copied (the public content, then on the same day the four leads and the two notes on them), what
+  was not (the old audit log, which only holds history, and the old owner account; there were no drafts and no
+  uploaded files), what the owner still has to do, and why there is no way back. The old Sydney project was only
+  ever read from, and the owner deleted it on 28 November 2026 once everything had been copied and checked. A
+  request is now served and queried inside India. Pages are still cached on Vercel's edge near each visitor and
+  analytics is run by Google and by Vercel, so no page may claim that *all* data stays in India.
 - **`SUPABASE_SERVICE_ROLE_KEY` is not set in production yet.** The new project's secret key (named
   `vercel_production` in its API Keys) has to be added by the owner, as a Sensitive variable, then redeployed.
   Until then *Create account* and *Send invitation* in `/admin/users` say the key is missing; nothing else is
-  affected. The old project's key is kept in Vercel as `OLD_SUPABASE_SERVICE_ROLE_KEY`.
+  affected. The old project's key died with the old project, and the Vercel variable that held it was
+  deleted.
 
 `notes/hosting-region.md` has the evidence, how to check the live region after a deployment (`regions` in the
 deployment record, and the second part of the `X-Vercel-Id` header), and how to check the database's region.
 `supabase/migrate/01-copy-live-content.sql` is the script that copied the public content across; it refuses to
-run on a project that already has staff accounts or leads.
+run on a project that already has staff accounts or leads. `supabase/migrate/02-copy-leads.sql` copied the
+leads and their notes: it only reads from the other project, only adds here (an id that already exists is
+skipped, never overwritten) and undoes the whole run if what it stored differs from what it read.
 
 ## What the site says about where Infeara is
 
@@ -121,6 +126,7 @@ app/
   white-papers/[slug]      PDF white papers (database-managed)
   legal/[slug]             privacy, terms, cookies
   about, approach, why-infeara, partners, sla, faq, careers, contact
+  careers/opportunities/[slug]  one open role: description, facts, application form (database-managed)
   llms.txt                 plain-text description of the site for AI tools (route handler)
   og/[...path]             the picture shown when a service, guide, post, case study or industry page is shared
   api/contact              validated form; writes to the leads table
@@ -134,7 +140,7 @@ lib/admin/                 server actions, form helpers, error mapping
 lib/redirects.ts           legacy URL map (see below)
 supabase/migrations/       schema, roles, RLS, audit triggers, storage policies
 supabase/seed.sql          generated content parity seed
-supabase/apply/            single-statement copies of the SQL you paste by hand (03, 04, 05, 06, 07 are committed)
+supabase/apply/            single-statement copies of the SQL you paste by hand (03 to 08 are committed)
 scripts/generate-seed.mjs  regenerates the seed from lib/content
 scripts/generate-resource-seed.mjs  the same for sub-services, blogs and case studies (script 05)
 scripts/generate-blog-migrations.mjs  one additive migration per blog post added later (script 06)
@@ -260,6 +266,15 @@ Automations, Application Development) are the one part of the menu that is not w
    character too long. A page is changed only while it still holds the wording it was seeded with,
    so a title or text edited in the CMS is never overwritten, and running it again changes nothing.
    Details are under [SEO audit fixes](#seo-audit-fixes-21-november-2026).
+
+   Open roles are managed from the CMS once one more script has been run:
+   `supabase/apply/08-careers.sql` (readable copy: `20261129120000_careers.sql`). Run it the same way,
+   with **Role: postgres**, after 05 (it extends the SEO-manager guard that script installs). It
+   creates one table, `job_openings`, with its policies, grants and audit trigger. It adds no roles:
+   the website says there are no open roles until someone publishes one. It is safe to run again and
+   touches no other table. Until it has been run, **Careers** in the CMS says so, and the website's
+   careers pages show their "no open roles" state. Details are under
+   [Careers: open roles](#careers-open-roles).
 
    Supabase no longer exposes new `public` tables to the API on its own: that is the default for
    projects created since 30 May 2026 and applies to every project from 30 October 2026. On such
@@ -444,6 +459,59 @@ tests pin it:
 It is dated 11 November 2026. Companies change, so re-check the list every few months (see the note),
 and change the dates in the post when you do.
 
+### Careers: open roles
+
+`/careers/opportunities` lists the open roles, and each role has a page of its own at
+`/careers/opportunities/<slug>` with its description, the facts about it and the application form.
+Roles are added and managed in the CMS under **Careers**; none is in the code. The site never makes
+one up: until someone publishes a role it says there are no open roles and offers the speculative
+application.
+
+| Where | What it does |
+| :--- | :--- |
+| `/admin/careers` | The list: search (title, slug, team, location), filter by status and type, a flag on any published role past its last day, **Applications** (the leads whose topic starts "Careers") and **New role**. |
+| `/admin/careers/<id>` | The editor. The address is locked after the role is created. Editors and super admins can also delete a role; SEO managers see only the search listing. |
+| `/careers` | The careers page; it counts the open roles. |
+| `/careers/opportunities` | The list, with **View role** and **Apply** on each role, and the speculative application below. |
+| `/careers/opportunities/<slug>` | One role. The form below it already has the role chosen. |
+
+**What a role holds.** A title (3 to 100 characters: with "Careers — " in front it still fits the 120
+characters a lead keeps as its topic), an address, a team, a location, a box to tick when the work
+can be done entirely remotely, a type (full time, part time, contract or internship), an optional
+experience line, an optional last day to apply, an order, a summary (up to 400 characters, shown in
+the list), the full description (up to 12,000 characters; a blank line starts a paragraph), two lists
+of up to 30 lines each (what the person will do, what we are looking for), an optional search title
+and description, a status and a publish time. A role cannot be published without a description.
+State only the real scope: no salary, benefit or perk that has not been agreed.
+
+**When a role shows.** A visitor sees a role only while it is Published, its publish time has come
+and its last day to apply (an India date) has not passed. A role past its last day leaves the website
+by itself, and the CMS list flags it "Closed: not shown on the site". Drafts, archived, scheduled and
+closed roles are private. The database enforces this with row-level security; the pages do not
+merely hide them. Saving in the CMS refreshes the careers pages and the sitemap at once.
+
+**Who can do what.** Super admins and editors create, change and delete roles. SEO managers can read
+every role and change its search title and description, and the database refuses anything else.
+Every create, change and delete is written to the audit log (filter it by `job_openings`).
+
+**Applying.** Each form posts to the same `/api/contact` as the contact form, so an application
+arrives in **Leads** with the topic "Careers — <role title>" (just "Careers" for a speculative
+application) and the page it was sent from. A CV or portfolio link is added to the message. The form
+takes no attachments, on purpose: there are no files to store or protect. Nothing is added to a
+marketing list.
+
+**Search engines.** A role page carries schema.org `JobPosting` data built only from what the page
+shows (title, description, type, posting date, last day, the company). It has no salary and no street
+address. A role marked remote says `TELECOMMUTE` and is open to applicants in India. Any other role
+names the base city and region (Chennai, Tamil Nadu, India), because the company has no office to
+name. The sitemap lists the open roles without a last-modified date, and the list page carries an
+`ItemList` of links to them.
+
+**Setup.** Run `supabase/apply/08-careers.sql` once (see First setup). Until then the CMS screen says
+what to run and the website keeps its "no open roles" page. The built-in list in
+`lib/content/careers.ts` is empty on purpose and is used only when Supabase is not configured, the
+table is missing, or a read fails.
+
 ### Contact form and leads
 
 `/api/contact` validates the submission, ignores honeypot hits, applies a best-effort
@@ -497,6 +565,39 @@ Check that tracking works with a private window: open the public site, press **A
 analytics**, and look for yourself in Google Analytics under **Reports › Realtime**. The
 measurement ID is read at build time and only in the Vercel environments it is added to
 (Production, in this project), so preview deployments do not track.
+
+### Vercel Web Analytics
+
+A second, simpler count of visits, read in the **Vercel dashboard** (the project's **Analytics** tab), not in
+this CMS. It is switched on in the Vercel project, and the site loads its script with the `@vercel/analytics`
+package. It needs no environment variable.
+
+- **Only after consent.** `components/analytics/VercelAnalytics.tsx` renders the package's component only once
+  the visitor has pressed **Allow analytics**, the same choice that gates Google Analytics. Before that nothing
+  is rendered and nothing is fetched, so the banner's "Nothing is loaded before you choose" stays true.
+  Pressing **Essential only** keeps it off. If the choice is withdrawn while a page is open, the script
+  (which cannot be unloaded) is refused every event until the next page load. Under `/admin` it is not
+  rendered at all, even for a staff member who allowed analytics on the public site.
+- **What Vercel says it collects.** From [Vercel's privacy page](https://vercel.com/docs/analytics/privacy-policy):
+  it works "without using any third-party cookies", visitors are identified by a hash created from the
+  incoming request, and a visitor session is discarded after 24 hours. A data point may hold the time, the
+  page address and its route pattern, the referrer, filtered query parameters, the visitor's approximate
+  location (country, region, city), the device's operating system, browser and type, and the script version.
+  Vercel also tells customers to remove personal data from page addresses themselves, which is what the next
+  point does.
+- **What leaves the browser.** `lib/analytics/vercel-events.ts` decides, before each event is sent: never the
+  CMS (any address under `/admin`), and the page address without its hash and with only the `utm_` campaign
+  tags from its query. The query is cut because a form sent by the browser itself, before the page has
+  finished loading, puts what the visitor typed in the address.
+- **Where it works.** Only on a Vercel deployment. Vercel gives the package the script's and intake
+  addresses when it builds the site, so they are not fixed paths. Locally, and on a plain `next start`, there
+  is nothing to load and nothing is counted; the package only logs a message in the browser console. In
+  `next dev` it runs in its development mode, which logs events to the console and sends nothing.
+- **Not the same numbers as Google Analytics.** Each counts only the visitors who allowed analytics, and they
+  count differently, so do not expect them to match.
+- **The policies.** The banner and the cookie-preferences box name both tools. The cookie policy document in
+  the CMS (`/admin/legal`) still names Google only: add the paragraph given in `notes/build-log.md`
+  (29 November 2026, Vercel Web Analytics) to its "Analytics cookies" section.
 
 ### Internal notes on leads
 
@@ -679,7 +780,8 @@ CMS first if anyone has edited those pages there.
 | :--- | :--- |
 | `20261106120000_service_hierarchy.sql` | Rewrites the wording of IT Infrastructure and Remote IT Services. |
 | `20261106150000_split_automation_application_services.sql` | Replaces the old combined Automation & Custom Software service with AI Automations and Application Development. Included in `04`. |
-| `20261106160000_route_contact_through_form.sql` | Replaces the published email address in the legal documents with "the website contact form". |
+| `20261106160000_route_contact_through_form.sql` | Replaces the published email address in the legal documents with "the website contact form", wherever it appears. Never run in production: it would leave sentences such as "can be sent to the website contact form". Replaced by the next row. |
+| `20261129160000_legal_contact_form.sql` | Sets three paragraphs of the Privacy Policy and the Cookie Policy to the wording in `lib/content/legal.ts` (the contact form instead of an email address), only where they still hold the old wording, so an edit made in the CMS is never overwritten. Run on the live project on 29 November 2026. One statement, so it can be pasted into the dashboard SQL editor as it is. |
 | `20261107120000_cybersecurity_service_hub.sql` | Rewrites the wording of the Cybersecurity page. |
 | `20261110090000_publish_core_services.sql` | Publishes AI Automations and Application Development if they exist as drafts, and checks they are visible. Included in `04`. |
 
@@ -907,7 +1009,7 @@ The Playwright MCP server is configured in `.mcp.json` for MCP-compatible client
 - `npm run test:e2e` — full Playwright browser suite: public route rendering, navigation, contact validation, cookie choices, admin authentication and role permissions.
 - `npm run test:e2e:list` — list discovered browser tests without launching a browser.
 - `npm run test:http` — HTTP/API smoke tests against a running app (defaults to `http://127.0.0.1:3000`), including every public page's title, description, canonical address and social tags, and that robots.txt, the sitemap and the pages agree on whether search engines are let in (an open site's sitemap must list only pages that return 200, are not noindex and name that address as canonical), that one title serves the tab, `og:title` and `twitter:title`, that each service, guide and post has its own picture (a real 1200 × 630 PNG), that articles say so, that every page has a skip link, that no question appears on both the home page and a service page, that the four fuller pages have their words, and that `/llms.txt` links only to pages that exist, that each address Search Console reported as Not found answers with a page or one 301 to a page, and that a request for the bare domain is sent to `www` with its path and query, and that the staff area and the API answer with a `noindex` header while no public page does, and that no page links to an address that redirects or does not exist (a crawl by the site's own links), and that the About page, the Contact page and the footer say Infeara has no office while no public page claims one.
-- `npm run test:unit` — unit tests for the rule that decides who the CMS lets in (`lib/auth/access.ts`), the Overview analytics and lead notes chat, and the core services (the CMS notice, and the check that `supabase/apply/04-core-services.sql` still matches its migrations), the blog posts and the Technical resources menu (`tests/blogs.test.mjs`), the list search, filters and page numbers of every admin table (`tests/admin-lists.test.mjs`), how each list page is wired, including a check that no admin table can go unpaged (`tests/admin-list-pages.test.mjs`), and the sub-service, blog, case-study and white-paper modules: the SQL, the content copied in, the PDF helpers, the admin wiring and the header menu (`tests/resource-modules.test.mjs`), and the Chennai managed IT list: ten entries in A-to-Z order with official links, the published criteria, no ranking claims, Infeara's disclosed entry and its separate enquiry section, one list per keyword, the Article and breadcrumb data, how links in a post are parsed and refused, and the SQL that adds the post (`tests/blog-directory.test.mjs`), and the search-listing rules: the title and description budgets, the site name and locale every page repeats, and the gate's closed state (`tests/seo-limits.test.mjs`), and the rule that lets search engines in: open unless closed, `true` opens and anything else typed in closes, a Vercel preview stays closed, one value for robots.txt, the sitemap and every page, the sitemap's five-minute clock and the pages that stay out of results (`tests/indexing.test.mjs`), and the fixes from the 21 November 2026 audit: a place in every service title, the SQL that updates them (never touching a page an editor changed), the fuller pages' voice, one title per page, article tags and bylines, India-day dates, the skip link, the shared-link pictures and `llms.txt` (`tests/seo-audit-fixes.test.mjs`), and the old-address map: exact paths, 301, one hop, and an answer for each of the 49 addresses Search Console reported as Not found on 21 November 2026 (`tests/legacy-redirects.test.mjs`), and the hosting region: `vercel.json` names Mumbai and only Mumbai, and no route picks its own region (`tests/hosting-region.test.mjs`). No server or Supabase needed.
+- `npm run test:unit` — unit tests for the rule that decides who the CMS lets in (`lib/auth/access.ts`), the Overview analytics and lead notes chat, and the core services (the CMS notice, and the check that `supabase/apply/04-core-services.sql` still matches its migrations), the blog posts and the Technical resources menu (`tests/blogs.test.mjs`), the list search, filters and page numbers of every admin table (`tests/admin-lists.test.mjs`), how each list page is wired, including a check that no admin table can go unpaged (`tests/admin-list-pages.test.mjs`), and the sub-service, blog, case-study and white-paper modules: the SQL, the content copied in, the PDF helpers, the admin wiring and the header menu (`tests/resource-modules.test.mjs`), and the Chennai managed IT list: ten entries in A-to-Z order with official links, the published criteria, no ranking claims, Infeara's disclosed entry and its separate enquiry section, one list per keyword, the Article and breadcrumb data, how links in a post are parsed and refused, and the SQL that adds the post (`tests/blog-directory.test.mjs`), and the search-listing rules: the title and description budgets, the site name and locale every page repeats, and the gate's closed state (`tests/seo-limits.test.mjs`), and the rule that lets search engines in: open unless closed, `true` opens and anything else typed in closes, a Vercel preview stays closed, one value for robots.txt, the sitemap and every page, the sitemap's five-minute clock and the pages that stay out of results (`tests/indexing.test.mjs`), and the fixes from the 21 November 2026 audit: a place in every service title, the SQL that updates them (never touching a page an editor changed), the fuller pages' voice, one title per page, article tags and bylines, India-day dates, the skip link, the shared-link pictures and `llms.txt` (`tests/seo-audit-fixes.test.mjs`), and the old-address map: exact paths, 301, one hop, and an answer for each of the 49 addresses Search Console reported as Not found on 21 November 2026 (`tests/legacy-redirects.test.mjs`), and the hosting region: `vercel.json` names Mumbai and only Mumbai, and no route picks its own region (`tests/hosting-region.test.mjs`), and Careers: the SQL (who can read and write, the closing day, the SEO guard, the grants), the admin rules and their order, the public pages and the role data (`tests/careers.test.mjs`). No server or Supabase needed.
 
 The browser suite starts an isolated, non-Supabase Next dev server on port 3100 by default. Set `PLAYWRIGHT_PORT` to change it or `PLAYWRIGHT_BASE_URL` to target a test deployment. Optional staff-role checks require an isolated test deployment identified by `PLAYWRIGHT_BASE_URL`, `PLAYWRIGHT_ADMIN_TEST_HOST` (exact hostname match), and `PLAYWRIGHT_ADMIN_ISOLATED_TEST=true`, plus the relevant credentials: `PLAYWRIGHT_SUPER_ADMIN_EMAIL` / `PLAYWRIGHT_SUPER_ADMIN_PASSWORD`, `PLAYWRIGHT_EDITOR_EMAIL` / `PLAYWRIGHT_EDITOR_PASSWORD`, and `PLAYWRIGHT_SEO_MANAGER_EMAIL` / `PLAYWRIGHT_SEO_MANAGER_PASSWORD`. Known Infeara production hostnames are blocked. The create/edit/delete CMS workflow has an additional `PLAYWRIGHT_ADMIN_ALLOW_MUTATIONS=true` opt-in; point the test deployment at an isolated Supabase project only.
 

@@ -545,3 +545,307 @@ go back.
   breakages each failed it. `tests/hosting-region.test.mjs` now expects Mumbai for the database, and still
   refuses a claim that all data stays in India: pages are cached around the world and analytics is Google's.
 - 303 unit tests.
+
+## 2026-11-28 — The old leads copied to Mumbai
+
+After the database moved, the owner said the old leads must come across too. The four leads and the two notes on
+them were still in the old Sydney project, because they are not public and the first copy only took what a visitor
+can see. `supabase/migrate/02-copy-leads.sql` copied them at 21:31 UTC. `notes/supabase-mumbai-migration.md`
+has the record.
+
+- **What came across.** Four leads (two `contacted`, two `new`, received 6 to 23 November) and two notes, with
+  their ids and dates, so each lead keeps its place and its notes. A note keeps its author's name and email as
+  text. Who last edited a lead, and which account wrote a note, is kept for the one person who has an account on
+  both projects (the owner, matched by email) and left empty for the rest. It is a copy: the originals are still
+  in the old project. The new audit log got one `import` line and no per-lead lines.
+- **How the old key was used.** The old project's secret key was read from the Vercel variable that holds it
+  (`OLD_SUPABASE_SERVICE_ROLE_KEY`) with the owner's go-ahead, and used only inside a request from one database to
+  the other. It therefore appears in the working session's logs, and it has to be revoked in the old project; the
+  note says how. It is in no file in the repository, and `tests/database-move.test.mjs` fails if one appears.
+- **A correction.** The hand-over message for the database move listed drafts and uploaded files as "not moved".
+  Counting them, with the old key and counts only, showed there are none: every content table over there has
+  exactly the rows that were copied, and the media table and both storage buckets are empty. What is left behind
+  is the old audit log (47 lines, 11 about the leads), which only holds history.
+- **The script reads first and writes after, only reads from the other project, only adds here, and checks
+  itself.** A lead or a note whose id already exists here is skipped, never overwritten, so enquiries that came in
+  after the switch are safe, and so is anything staff do with a copied lead before a second run. It compares what
+  it stored with what it read, every column of every row, and undoes the whole run with an error if they differ.
+  Its report is counts and dates, never a name or a message.
+- **Rehearsed before it touched live data.** On a throwaway Postgres built from this repository's migrations
+  (PGlite, with a stub in place of the `http` extension), using awkward data: quotes, new lines, a pipe, a
+  backslash, a tab, emoji, Tamil text, empty strings, nulls, mixed-case email addresses. The copy matched
+  column for column, a second run added nothing, and an edit made in between survived. Paging, a legacy key, a
+  table with different columns and an empty source worked, and fourteen refusals and failures each left the
+  database exactly as it was, triggers back on. The first rehearsal run found nothing wrong with the script: it
+  stopped because the harness had replaced only one of the two placeholders, and the script's own guard refused
+  to run, which is what it is for. The harness is not kept in the repository.
+- **Checked on the live project afterwards.** The public key reads 0 rows from `leads`, `lead_notes`,
+  `audit_log` and `profiles`. That question had been asked before, but of empty tables, where the answer proved
+  nothing. The owner's account sees 4 leads, 2 notes and 30 audit lines. The original dates are intact. No note
+  is without its lead, no trigger is left off, the `http` extension is gone and every table has row-level security.
+- **Guards.** `tests/database-move.test.mjs` now also checks the leads script: placeholders and no key, GET
+  only, no delete, no overwrite, the check and the triggers restored, no notices. Eight deliberate breakages
+  (a key, a delete, "overwrite", a POST, the trigger restore removed, the revoke instruction removed, the old
+  key pasted into the note, a third file) each failed it.
+- 304 unit tests.
+- **Still the owner's:** revoke the old secret key and delete `OLD_SUPABASE_SERVICE_ROLE_KEY`; add the new
+  project's `vercel_production` key to Vercel as `SUPABASE_SERVICE_ROLE_KEY`, then disable the legacy keys; set up
+  email.
+
+## 2026-11-28 — The old Sydney project deleted
+
+The owner deleted the old Supabase project (`plxnxfqudvvqmieptyei`, Sydney) from the Supabase dashboard, after the
+content and the leads had been copied and checked. The connected tooling could not do it: its Supabase account
+only sees the organisation that holds the new project, and its delete call was refused with a 403. Nothing was
+deleted by it, and the live project was never the target.
+
+- **Checked before it was deleted.** Nothing needed it. The live site's login, reset-password and accept-invite
+  pages and their scripts mention the old project 0 times and the new one once; the public pages mention
+  neither; the repository has no hard-coded reference, no Supabase functions and no CI; the team's other Vercel
+  project (a personal portfolio) uses a different Supabase project. The old project held the same 14 tables as
+  the new one, the 5 standard helper functions, 1 user and two empty storage buckets.
+- **Checked after.** Its address no longer resolves (22:37 UTC). The live project is healthy and Vercel still
+  points at it. A fresh test enquiry through the live form returned 202, landed in the Mumbai database and read
+  `bom1::bom1`; it was removed again. The same check was repeated after the production redeploy at 23:03 UTC.
+- **The Vercel variable** `OLD_SUPABASE_SERVICE_ROLE_KEY` was deleted. The three live variables were left alone.
+  The old key died with the project.
+- **No way back.** `notes/supabase-mumbai-migration.md` now says so, replaces its rollback steps with how to
+  rebuild, and lists backups as the owner's to plan: the new project is on the free plan. The guard test
+  `tests/database-move.test.mjs` now fails if the note tells anyone to revoke the old key or to roll back.
+- **Seen on the way, not part of this change.** Three unit tests fail on `main`, and they fail the same way on a
+  clean checkout of it. All three come from the SEO work in PRs #26 and #27, which says its tests had not been
+  run: the analytics test objects to the new `generate_lead` event; the generated-migration test fails because
+  `lib/content/copy-refresh.ts` changed and the migration was not regenerated; the Organization test still
+  expects the postal address that was removed on purpose. They are left for that work.
+- 304 of 307 unit tests pass (the 3 above fail).
+
+## 2026-11-29 — Careers: open roles managed in the CMS
+
+The owner asked for the admin portal to let staff load jobs with their descriptions, for the careers page to
+list them, and for visitors to view a role and apply. Until now the roles were a list in the code
+(`lib/content/careers.ts`, empty), so adding one needed a developer and a deploy, and a role had no page of its
+own. This adds the missing module, built the way the other content modules are: database-first, enforced in the
+database, audited.
+
+- **One table, `public.job_openings`** (`supabase/migrations/20261129120000_careers.sql`, paste-ready copy
+  `supabase/apply/08-careers.sql`). Visitors read only a role that is published, whose publish time has come and
+  whose closing day (an India date) has not passed, so a closed role leaves the site on its own. Staff read all;
+  editors and super admins insert and delete; any staff member may update, and an SEO manager only the SEO
+  fields (the guard function is extended, not duplicated). Triggers write the audit log. A role cannot be
+  published without a description. It starts empty on purpose: the site publishes no vacancy until someone adds
+  one.
+- **Applied to the live Mumbai database on 29 Nov** after three rollback-only rehearsals in the same database.
+  Afterwards: 21 columns, 0 rows, row-level security on, 5 policies, 3 triggers, anon holds SELECT only, the SEO
+  guard names `job_openings`, no audit rows, leads still 2, the only staff account still `super_admin`.
+- **Admin** (`/admin/careers`, `/admin/careers/[id]`): list with search, status and type filters, a flag on a
+  published role past its last day, and an **Applications** shortcut into Leads; an editor with the address locked
+  after creation; delete for editors. The save order is fixed and tested: staff check, SEO-only branch (which can
+  never create), editor check, address, closing day, content rules, write, refresh, redirect. A missing table
+  shows a notice that names `supabase/apply/08-careers.sql` instead of a database error.
+- **Public**: `/careers/opportunities` (list, **View role** and **Apply**, an `ItemList`), and
+  `/careers/opportunities/<slug>` (description, facts, `JobPosting` data, the form with the role chosen). A role
+  that is closed, scheduled, a draft or gone is a 404. The sitemap lists open roles without a last-modified date
+  (a posting date is not the page's, and the sitemap test pins that).
+- **Applying** reuses the contact route: an application is a lead whose topic reads "Careers — <title>". The
+  title is capped at 100 characters so that still fits the 120 a lead keeps. No attachments are accepted, so
+  there is no file to store or protect.
+- **Decision for the owner to know about: the structured data.** An on-site role's `JobPosting` names Chennai,
+  Tamil Nadu, India (city and region, no street) because Google requires a location for a role that is not
+  remote. The company has no office, so no street is given. A role ticked "remote" says `TELECOMMUTE` for
+  applicants in India instead. There is no salary anywhere and none is ever invented.
+- **Search title.** A role with no search title of its own gets its title cut at a word to the room the site's
+  60-character budget leaves (the editor's own text is used as typed). Found while rendering a 92-character
+  title, which came out at 57 characters with the site name.
+- **Finding, on the Mumbai project: new tables get broad default privileges.** See
+  `notes/supabase-mumbai-migration.md`. Row-level security still holds, but the Careers migration revokes the
+  defaults first and grants only what its policies use. The older tables have not been tightened.
+
+**How it was checked.** `npx tsc --noEmit` and `npm run build` are clean. The new `tests/careers.test.mjs` has 49
+tests; 18 deliberate breakages (a grant, a policy, the SEO guard, the guard order, the delete guard, `notFound`,
+raw HTML, the preselected role, the sitemap, escaping and others) were each caught. The sandbox cannot reach
+Supabase, so the pages and screens were also run against a stand-in for its REST API that models the visitor
+policy, the staff policies, the SEO-manager guard and the table's checks. Against it: the empty state; two live
+roles (draft, closed and scheduled ones absent); a role published after the build rendering on first visit; the
+`JobPosting` data for an on-site and a remote role; a hostile title shown as text, not markup; an application
+from a role page and a speculative one reaching the leads insert with the right topic and source page; an editor
+creating, editing, refusing a bad save with the text kept, flagging a closed role and deleting after a
+confirmation; an SEO manager changing only the search listing and unable to create; the missing-table notice;
+search, filters and paging; no sideways scroll at 375 px. Public Playwright: 83 of 83 on a production build; HTTP
+smoke: 28 of 28. The stand-in lives only in the sandbox, so those walkthroughs are not in the repository, and it
+does not replace the real database's own checks: the table, its policies and its grants were checked in the real
+database by the rehearsals and again after applying (the counts above).
+- **Not done, and honestly so:** no CV upload, no per-role application count (Leads is searched by topic), and no
+  email to staff when an application arrives (Leads is where they are read).
+- **Still the owner's:** publish the first role from `/admin/careers`. Until then `/careers/opportunities` keeps
+  its honest "no open roles" page.
+
+## 2026-11-29 — Vercel Web Analytics, loaded only after "Allow analytics"
+
+The owner asked for `npm i @vercel/analytics` and `import { Analytics } from "@vercel/analytics/next"`. Web
+Analytics was already switched on in the Vercel project (28 November, about 23:01 UTC). This adds the package
+(`@vercel/analytics` 2.0.1, a normal dependency, lockfile updated) and loads it the way the site already loads its
+other analytics.
+
+- **The decision, and the alternative.** The banner promises "Nothing is loaded before you choose" and the privacy
+  policy says "Analytics is disabled until you choose to allow it". Vercel describes its product as working without
+  third-party cookies, but the page still sends a record of the visit to a third party, so loading it for everyone
+  would make those two sentences untrue. It therefore loads **only after "Allow analytics"**, the choice that
+  already gates Google Analytics. The cost is that visitors who ignore or refuse the banner are not counted, as
+  with Google Analytics today. **To load it for everyone instead** is a policy change, not a code tweak: drop the
+  `granted` test in the component, change the banner sentence, the privacy policy's sentence and the cookie
+  policy, and the tests that pin them. It is the owner's call; nothing was done towards it.
+- **Where.** `components/analytics/VercelAnalytics.tsx`, rendered in `app/layout.tsx` after the banner and the
+  Google component. It is a separate component because the Google one is already called `Analytics`, and it is the
+  only file that imports the package (a test pins that). The package's own component is the App Router one
+  (`@vercel/analytics/next`), which counts every client-side navigation as well as the first load.
+- **A second lock, `lib/analytics/vercel-events.ts`.** The package calls a `beforeSend` hook before it sends
+  anything. The hook refuses everything unless the stored choice is `granted` (a script cannot be unloaded, so a
+  choice withdrawn while a page is open must still stop it), drops any address under `/admin`, and cuts the page
+  address to the page itself plus the five `utm_` campaign tags: no hash and no other query. The query matters
+  because the contact and application forms are sent by script; one submitted before the page has finished
+  loading falls back to the browser's plain GET and puts the visitor's name, email and message in the address.
+  Vercel's own page says to remove personal data from addresses this way.
+- **Found in review, fixed before it shipped.** The layout renders the component on every route, so on `/admin` the
+  script would have loaded for a staff member who had earlier allowed analytics on the public site, even though
+  the hook then dropped the events. The CMS is meant to load no analytics (the Google component already skips it),
+  so the component now renders nothing under `/admin`. Confirmed in a browser that removing that guard makes the
+  script load on `/admin/login`.
+- **Wording.** The banner now says "Google Analytics and Vercel Web Analytics", and the cookie-preferences box
+  names both. README has a section on it. Vercel's page says "without using any third-party cookies"; the README
+  quotes that and a test fails if it is changed to a stronger claim.
+- **Not done: the cookie policy document.** It is held in the database and still names Google only. The
+  wording is the owner's to approve, so it was not changed. Suggested paragraph for the "Analytics cookies"
+  section, in the CMS under Legal documents: "If you choose Allow analytics, we also use Vercel Web Analytics,
+  provided by Vercel Inc. Vercel states that it works without third-party cookies: a visitor is identified by a
+  hash created from the request, and a visitor session is discarded after 24 hours. It records the page you view,
+  where you came from, your approximate location (country, region and city) and your device type, operating
+  system and browser. The page address is recorded without anything after a # and without search or form values,
+  apart from campaign tags such as utm_source. Data may be processed outside India. Withdrawing your choice stops
+  it loading on your next page view."
+
+**How it was checked.** `npx tsc --noEmit` and `npm run build` are clean. `tests/vercel-analytics.test.mjs` has 12
+tests; 26 deliberate breakages (the consent test, the admin guard, the hook, the query and hash cut, the order in
+the layout, a second import of the package, the wording, the dependency and the README claims) were each caught.
+In a real browser against a production build, with a stand-in for Vercel's script (the real one exists only on
+Vercel) that applies `beforeSend` as documented: nothing loads before a choice or after "Essential only" (no script
+tag, no queue, no request); after "Allow analytics" one script tag loads, the page where the choice was made and
+each navigation are counted, and an address carrying a typed-in form, a hash and a campaign leaves as the page
+plus the campaign only; the CMS gets no script; a withdrawn choice refuses every event, and the same calls are
+recorded again once the choice is restored. The public browser suite (84 tests, in the repository's own
+no-database setup), the admin suite (22 pass, 6 skip for lack of credentials) and the HTTP smoke tests (28 of 28 on
+an indexable build) pass. The 3 unit tests that already fail on `main` still fail the same way.
+- **Not verified, and cannot be here:** that Vercel's real script receives the events and the dashboard shows them.
+  After the deploy: open the site in a private window, press **Allow analytics**, visit two pages, and look in the
+  Vercel project's **Analytics** tab (it can take a few minutes). Vercel sets the script's address when it builds
+  the site, so nothing in the repository depends on it.
+- **Still the owner's:** the cookie-policy paragraph above; the choice between "after consent" and "for
+  everyone".
+
+## 2026-11-29 — The past issues: three failing tests, and a live legal page that still named a mailbox
+
+"Fix the past issue" was taken to mean what earlier work had left behind: the three unit tests that already failed
+on `main` (PR #28 said they were left alone on purpose), and, found while looking into them, the live Privacy and
+Cookie policies, which the Mumbai note had recorded as waiting for the owner's agreement. All of it is on this
+branch; one part (the legal wording) is a change to the live database and is already applied.
+
+**The three failing tests, each for a different reason, all fixed. 374 of 374 unit tests now pass (365 of 368
+before).**
+- **The lead event (`tests/seo-audit-fixes.test.mjs`): the test was wrong, the code was right.** It looked for
+  `email|phone|name|message` between the `generate_lead` call and `setStatus("success")` and matched the "name" in
+  `window.location.pathname`. The event sends only `method: "contact_form"` and the page path, no query and nothing
+  the visitor typed. The test now pins that exact shape and checks the call against the field names it reads from
+  the form's own request body (so a field added later is covered), with the one `pathname` expression taken out
+  first. It is stricter than before, not looser: six ways of leaking a field, the query string or the page title
+  into the event were each made and each failed it.
+- **The generated migration (`tests/seo-audit-fixes.test.mjs`): the SQL on disk was stale.** PR #27 changed the
+  Managed IT answer to "Where is managed IT delivered from?" in `lib/content/copy-refresh.ts` (the hybrid-delivery
+  wording) and did not run the generator, which the README says to do. Regenerated with
+  `node scripts/generate-copy-refresh-migration.mjs` and `node scripts/make-apply-blobs.mjs`: one FAQ answer, 4
+  characters shorter, in `20261121120000_seo_audit_copy.sql` and in the paste-ready `07` script. Every guard in it
+  compares against the originally seeded value, which did not change, so on a database that already ran the older
+  script, or whose page was edited in the CMS, it matches nothing and changes nothing. The live Managed IT page
+  already had the new wording (read-only check on the live project), so there was nothing to apply there.
+- **The Organization data (`tests/seo-limits.test.mjs`): the test was stale.** It still expected the postal address
+  that PR #27 removed on purpose when the owner asked the site to say the company has no office; another test in
+  `seo-audit-fixes` already asserts the opposite. It now checks what the owner decided: the data says the work is
+  delivered from Chennai, India, names India as the area served, and contains no address of any kind, no mailbox
+  and no phone. Six ways of breaking that were each caught. (The `JobPosting` data for an on-site role names the
+  city and region, as noted in the Careers entry; that is a different structure and a different decision.)
+
+**The live Privacy and Cookie policies named `contact@infeara.com`.** The live project was built from older content,
+and nothing had ever updated those two documents, so three paragraphs told people to write to an address the site
+does not publish (and which the repository's own browser test says must not appear on those pages). The code
+already carried the corrected wording.
+- **What was applied, on the live project, on 29 November 2026 at 15:39 UTC:** three paragraphs set to exactly the
+  wording in `lib/content/legal.ts` (cookies section 6; privacy policy sections 1 and 8), by
+  `supabase/migrations/20261129160000_legal_contact_form.sql`. It is not the older
+  `20261106160000_route_contact_through_form.sql`, whose plain `replace()` would have left "can be sent to the
+  website contact form". Each statement is guarded by the old paragraph word for word, so a paragraph an editor had
+  changed would have been skipped.
+- **Rehearsed first, on the live rows, in a transaction that was rolled back:** the three paragraphs all matched
+  and changed; each then equalled the code's wording; every other column, the rest of the sections (checked by
+  putting the three old paragraphs back and comparing hashes) and the `terms` document were untouched; the audit
+  trigger wrote 3 rows; a second run matched none; and after the rollback the address was still there, so nothing
+  had persisted. (The first harness had a typing mistake and failed on its first statement, before any write.)
+- **Read back after applying:** the three paragraphs' hashes equal the hashes of the code's wording; no legal
+  document mentions an `@infeara.com` address; all three documents are still published; the audit log has the 3
+  rows, recorded as changes by the system. The "last updated" dates were left as they are: the code pairs the same
+  dates with this wording.
+- **Confirmed on the live site at about 15:45 UTC.** Both pages were fetched from www.infeara.com: the new wording
+  is there in all three places and neither page names an address. It takes up to five minutes because the legal
+  pages refresh on a five-minute timer; no deploy was needed. A scan of every public table (counts only) found no
+  `@infeara.com` address in any published content. The staff-only tables hold it only as history and accounts: the
+  audit log keeps the old paragraphs, and there is the staff login and two staff notes.
+- **To undo it,** swap the two wordings in the migration's guards: each old sentence is in the file.
+- **One difference remains in those documents, left alone on purpose:** the privacy policy's "Children" paragraph
+  reads "contact us and we will delete it" where the code says "submit a request through the website contact form
+  and we will delete it". It names no address, so nothing is wrong with it; it is the owner's to align. Found by
+  comparing every paragraph, bullet, heading, title, intro and date of both documents with the code by length.
+
+**Not done, and why.** These were on the same list and are the owner's call, not repairs:
+- The services `it-infrastructure` and `outsourcing-remote-support` still carry their older name, tagline and
+  summary on the live site ("IT Outsourcing & Remote Support", where the menu and the code say "Remote IT
+  Services"). The search title of the second was set by hand. Changing a service's public name and an indexed page's
+  title is a decision, and `20261106120000_service_hierarchy.sql` must not be run as it is.
+- The industries' `sort_order` and a few summaries differ between the live site and the repository.
+- Older tables on the live project hold broader default privileges than their policies need (see the Mumbai note).
+- The cookie policy still names Google only; the paragraph for Vercel Web Analytics is in the entry above.
+
+## 29 November 2026 (evening): main moved while PR #28 was open; an Outrank badge asked for, then withdrawn
+
+**What happened on `main`.** Between 16:04 and 16:27 UTC four PRs were merged: #29 (Vercel's own bot, "Install and
+configure Vercel Analytics"), and #30, #31, #32 (service-page SEO and content, with two new migrations and a CI
+workflow, `.github/workflows/service-pages-validation.yml`, that runs `npm run typecheck` and `npm run test:unit`
+on pull requests). `main` was then at `d7b838a` and passes all 312 of its unit tests. PR #28 was merged with it
+(`2b78ae6`); four files conflicted and were settled by hand.
+
+**Vercel Analytics: this branch's version is kept, the bot's is dropped.** Both added a component called
+`VercelAnalytics` to the root layout. The bot's is the package's bare component: it loads for every visitor before
+they choose, and on `/admin` too. This branch's (`components/analytics/VercelAnalytics.tsx`) loads only after "Allow
+analytics" and never on `/admin`, which keeps the banner's "Nothing is loaded before you choose" and the privacy
+policy's "Analytics is disabled until you choose to allow it" true. The layout now has one import of the package
+(inside that component) and one `<VercelAnalytics />`. Counting every visitor instead is a one-line change in the
+layout, and the banner, the preferences box and the privacy policy would have to change with it. The owner has not
+decided; until they do, merging this PR replaces the bot's behaviour with the consent-gated one.
+
+**The three failing tests, now.** `main` fixed them itself. The lead-event check got word boundaries (the old
+pattern matched the "name" in `window.location.pathname`); the Organization check was rewritten and `main`'s
+version is the one kept; and the already-applied `20261121120000_seo_audit_copy.sql` was declared immutable, so its
+test now checks the file's operations instead of comparing it with the generator's output. This branch keeps its
+own, stricter lead-event check (it pins the exact event and reads the form's real field names).
+
+**One change of mine was taken back.** In the earlier fix this branch had regenerated that applied migration and its
+paste-ready copy `supabase/apply/07-seo-audit-copy.sql` (one FAQ answer, 4 characters shorter). With `main` treating
+the file as immutable and no test needing the change, both files are back to exactly what `main` has. Rule, again:
+an applied migration is never edited; later wording goes in a new guarded migration.
+
+**Two apply scripts are numbered 08.** `08-careers.sql` (this branch) and `08-service-page-content-refresh.sql`
+(`main`) are independent and differently named. Renaming `08-careers.sql` would mean editing an applied migration's
+header comment and this log, so it was left.
+
+**Outrank badge: asked for, then withdrawn.** The owner pasted Outrank's badge snippet and asked for it on the home
+page, hidden. Before anything was committed they said they do not want it, and it was removed: nothing about Outrank
+is in the repository, on the pushed branch or on `main`. Worth knowing if it comes up again: Outrank's listing for
+infeara.com showed "Pending Badge Verification", its "#1" was a rank inside the "AI Agents" category (the whole
+leaderboard showed #27 of 26), and Google's spam policy lists a link people cannot see as "hidden text and link
+abuse".

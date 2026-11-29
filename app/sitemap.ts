@@ -4,10 +4,12 @@ import {
   listCaseStudies,
   listIndustries,
   listInsights,
+  listOpenRoles,
   listServices,
   listSubservices,
   listWhitePapers,
 } from "@/lib/content";
+import { rolePath } from "@/lib/content/careers";
 import { legalDocuments } from "@/lib/content/legal";
 import { subservicePath } from "@/lib/content/subservice-model";
 import { SITE_INDEXABLE, SITE_URL } from "@/lib/site";
@@ -50,7 +52,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Launch gate: a closed site (SITE_INDEXABLE=false, or a Vercel preview) submits nothing.
   if (!SITE_INDEXABLE) return [];
 
-  const [services, industries, insights, subservices, blogPosts, caseStudies, whitePapers] = await Promise.all([
+  const [services, industries, insights, subservices, blogPosts, caseStudies, whitePapers, roles] = await Promise.all([
     listServices(),
     listIndustries(),
     listInsights(),
@@ -58,6 +60,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     listBlogPosts(),
     listCaseStudies(),
     listWhitePapers(),
+    listOpenRoles(),
   ]);
 
   // A modified date is given only where the site knows one: the day a post, insight or white paper
@@ -118,6 +121,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ]
     : [];
 
+  // Every role people can apply for now. A closed role is gone from this list, because the database stops
+  // returning it on its closing day, so the sitemap never offers a page that is a 404. No date: the day a
+  // role was posted is not the day it was last changed, and a date that is wrong teaches crawlers to ignore
+  // the real ones.
+  const roleRoutes = roles.map((role) => ({
+    url: `${SITE_URL}${rolePath(role.slug)}`,
+    changeFrequency: "weekly" as const,
+    priority: 0.6,
+  }));
+
   const legalRoutes = legalDocuments.map((document) => ({
     url: `${SITE_URL}/legal/${document.slug}`,
     changeFrequency: "yearly" as const,
@@ -137,6 +150,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...blogRoutes,
     ...caseStudyRoutes,
     ...whitePaperRoutes,
+    ...roleRoutes,
     ...legalRoutes,
   ];
 }

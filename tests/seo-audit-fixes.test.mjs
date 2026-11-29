@@ -372,7 +372,30 @@ test("analytics respects consent, tracks App Router page views, and records succ
   const success = form.indexOf('setStatus("success")');
   assert.ok(responseCheck >= 0 && leadEvent > responseCheck && leadEvent < success, "lead conversion fires only after the API accepts it");
   assert.match(form, /method: "contact_form"/);
-  assert.doesNotMatch(form.slice(leadEvent, success), /\b(email|phone|name|message)\b/i, "analytics receives no contact-form personal data");
+
+  // The event carries two things and nothing else: how the lead arrived, and the path of the page it came from
+  // (a path, never the query).
+  const eventCall = form.slice(leadEvent, success);
+  assert.match(
+    eventCall,
+    /\{\s*method: "contact_form",\s*page_path: window\.location\.pathname,?\s*\}\);/,
+    "the lead event carries only the method and the page path",
+  );
+
+  // And nothing the visitor typed. The fields are read from the request body the form sends, so a field added later
+  // is covered too. The path may say "pathname": the old check matched the "name" inside it and failed on a correct
+  // event, so that one expression is taken out before looking.
+  const bodyStart = form.indexOf("body: JSON.stringify({");
+  const body = form.slice(bodyStart, form.indexOf("}),", bodyStart));
+  const sentFields = [...body.matchAll(/^\s+(\w+)[,:]/gm)].map((m) => m[1]);
+  for (const field of ["name", "email", "organisation", "phone", "message"]) {
+    assert.ok(sentFields.includes(field), `the test no longer finds the "${field}" field in the request body`);
+  }
+  assert.doesNotMatch(
+    eventCall.replace("window.location.pathname", ""),
+    new RegExp(sentFields.join("|"), "i"),
+    "analytics receives no contact-form personal data",
+  );
 });
 
 test("Organization structured data does not invent a visitor address for the virtual service-area company", () => {

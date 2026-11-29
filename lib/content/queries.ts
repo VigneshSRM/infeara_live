@@ -1,9 +1,11 @@
 import "server-only";
 
 import { isMissingSchema } from "@/lib/admin/errors";
+import { TITLE_ROOM } from "@/lib/seo/limits";
 import { SUPABASE_URL } from "@/lib/supabase/config";
 import { getPublicClient } from "@/lib/supabase/public";
 import type { BlogPost } from "./blogs";
+import { SEARCH_DESCRIPTION_FALLBACK, isEmploymentType, trimToWords, type Role } from "./careers";
 import type { CaseStudy, CaseStudyKind } from "./case-studies";
 import { istDate } from "./dates";
 import { isSubserviceParent, type SubService, type SubserviceInfographic } from "./subservice-model";
@@ -343,6 +345,25 @@ type WhitePaperRow = {
   published_at: string | null;
 };
 
+type JobRow = {
+  slug: string;
+  title: string;
+  team: string;
+  location: string;
+  remote: boolean | null;
+  employment_type: string;
+  experience: string | null;
+  summary: string;
+  description: string | null;
+  responsibilities: string[] | null;
+  requirements: string[] | null;
+  closes_on: string | null;
+  seo_title: string | null;
+  seo_description: string | null;
+  published_at: string | null;
+  created_at: string;
+};
+
 const SUBSERVICE_COLUMNS =
   "parent_slug,slug,sort_order,name,tagline,summary,intro,deliverables,outcomes,faqs,infographic,figure,seo_title,seo_description";
 const BLOG_COLUMNS =
@@ -351,6 +372,8 @@ const CASE_STUDY_COLUMNS =
   "slug,title,sector,kind,client_name,situation,work,result,services,seo_title,seo_description";
 const WHITE_PAPER_COLUMNS =
   "slug,title,summary,topic,file_path,file_name,file_size_bytes,external_url,seo_title,seo_description,published_at";
+const JOB_COLUMNS =
+  "slug,title,team,location,remote,employment_type,experience,summary,description,responsibilities,requirements,closes_on,seo_title,seo_description,published_at,created_at";
 
 function toInfographic(value: unknown): SubserviceInfographic | null {
   if (!value || typeof value !== "object") return null;
@@ -439,6 +462,33 @@ function toWhitePaper(row: WhitePaperRow): WhitePaper {
     fileSizeBytes: row.file_path ? row.file_size_bytes : null,
     publishedAt: istDate(row.published_at),
     seo: { title: row.seo_title || row.title, description: row.seo_description || row.summary },
+  };
+}
+
+function toRole(row: JobRow): Role {
+  return {
+    slug: row.slug,
+    title: row.title,
+    team: row.team,
+    location: row.location,
+    remote: row.remote === true,
+    // The table only holds the four values (a check constraint), so the fallback is for a row from the future.
+    type: isEmploymentType(row.employment_type) ? row.employment_type : "full_time",
+    experience: row.experience ?? "",
+    summary: row.summary,
+    description: row.description ?? "",
+    responsibilities: (row.responsibilities ?? []).filter(Boolean),
+    requirements: (row.requirements ?? []).filter(Boolean),
+    // The day it went live, in India. A role that was never given a publish time is dated by when it was created.
+    postedOn: istDate(row.published_at ?? row.created_at),
+    // A date column arrives as YYYY-MM-DD already.
+    closesOn: row.closes_on,
+    seo: {
+      // Left empty, the search title is the role's title, cut at a word to the room the site's title budget leaves
+      // (a title can be up to 100 characters, because it is also a lead's topic). One the editor typed is used as typed.
+      title: row.seo_title || trimToWords(row.title, TITLE_ROOM),
+      description: row.seo_description || trimToWords(row.summary, SEARCH_DESCRIPTION_FALLBACK),
+    },
   };
 }
 
@@ -544,5 +594,35 @@ export async function dbWhitePaper(slug: string): Promise<DbResult<WhitePaper | 
       .maybeSingle();
     if (error) throw error;
     return data ? toWhitePaper(data as unknown as WhitePaperRow) : null;
+  });
+}
+
+/**
+ * Open roles. The database decides which ones a visitor may see: published, already live, and not past the
+ * closing day (row-level security, see 20261129120000_careers.sql), so nothing here filters by date.
+ */
+export async function dbRoles(): Promise<DbResult<Role[]>> {
+  return read(async (client) => {
+    const { data, error } = await client
+      .from("job_openings")
+      .select(JOB_COLUMNS)
+      .eq("status", "published")
+      .order("sort_order")
+      .order("published_at", { ascending: false, nullsFirst: false });
+    if (error) throw error;
+    return (data as unknown as JobRow[]).map(toRole);
+  });
+}
+
+export async function dbRole(slug: string): Promise<DbResult<Role | null>> {
+  return read(async (client) => {
+    const { data, error } = await client
+      .from("job_openings")
+      .select(JOB_COLUMNS)
+      .eq("status", "published")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (error) throw error;
+    return data ? toRole(data as unknown as JobRow) : null;
   });
 }

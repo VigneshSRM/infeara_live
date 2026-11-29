@@ -22,25 +22,44 @@ test("the move is written down: where the database is, what moved, what did not,
     "kbelphvjlsvbsktgriwc", // the new project
     "plxnxfqudvvqmieptyei", // the old one, which must not be lost track of
     "## Not moved",
-    "## Rolling back",
+    "## No way back to the old project",
     "## What the owner still has to do",
     "SUPABASE_SERVICE_ROLE_KEY",
     "OLD_SUPABASE_SERVICE_ROLE_KEY",
     "vercel_production",
     "supabase/migrate/01-copy-live-content.sql",
+    "supabase/migrate/02-copy-leads.sql",
+    "Deleted by the owner on 28 November 2026",
   ]) {
     assert.ok(note.includes(needle), `the note does not mention ${needle}`);
   }
 
-  // The things that did not come across must be named, so nobody assumes they did.
-  for (const word of ["Leads", "Drafts", "audit log", "Uploaded files", "passwords"]) {
-    assert.ok(note.toLowerCase().includes(word.toLowerCase()), `the "Not moved" list never mentions ${word}`);
+  // The old project is gone, so the note must not tell anyone to revoke its key or to roll back to it.
+  assert.ok(!note.includes("Revoke the old project's secret key"), "the note still tells the owner to revoke a key of a deleted project");
+  assert.doesNotMatch(note, /^## Rolling back$/m, "the note still has a rollback section for a project that no longer exists");
+
+  // What did not come across must be named, so nobody assumes it did, and what was counted as empty must say so.
+  const notMoved = note
+    .slice(note.indexOf("## Not moved"), note.indexOf("## What the owner still has to do"))
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+  for (const word of ["audit log", "password", "copied, not moved", "no drafts", "no uploaded files"]) {
+    assert.ok(notMoved.includes(word), `the "Not moved" section never says: ${word}`);
   }
+
+  // The leads were asked for by name, so the note must say that they came across, and how it was checked.
+  const moved = note.slice(note.indexOf("## What was moved"), note.indexOf("## How it was checked"));
+  assert.match(moved, /The leads and the notes on them/);
+  assert.match(note.replace(/\s+/g, " "), /public key reads 0 rows from `leads`/);
 });
 
 test("the content-copy script is safe to keep in the repository", () => {
   const dir = readdirSync(here("supabase/migrate"));
-  assert.deepEqual(dir, ["01-copy-live-content.sql"], "supabase/migrate holds something this test does not know about");
+  assert.deepEqual(
+    dir,
+    ["01-copy-live-content.sql", "02-copy-leads.sql"],
+    "supabase/migrate holds something this test does not know about",
+  );
   const sql = read("supabase/migrate/01-copy-live-content.sql");
 
   // It carries placeholders, never the real project or key, and stops if they are still there.
@@ -62,6 +81,41 @@ test("the content-copy script is safe to keep in the repository", () => {
 
   // It only reads what a visitor can read: GET requests, no writes to the other project.
   assert.doesNotMatch(sql, /http_(post|put|patch|delete)\(/i);
+});
+
+test("the leads-copy script keeps no secret, only reads from the other project, and cannot hurt what is already here", () => {
+  const sql = read("supabase/migrate/02-copy-leads.sql");
+
+  // Placeholders, never the real project or key, and it stops if they are still there.
+  assert.ok(sql.includes("<OLD_PROJECT_REF>") && sql.includes("<OLD_SECRET_KEY>"), "the placeholders are gone");
+  assert.match(sql, /if base like '%<%' or old_key like '<%' then\s+raise exception/);
+  assert.doesNotMatch(sql, /sb_(publishable|secret)_[A-Za-z0-9_-]{6,}/, "a key is written into the script");
+  assert.doesNotMatch(sql, /eyJ[A-Za-z0-9_-]{10,}/, "a signed token is written into the script");
+  assert.doesNotMatch(sql, /\b[a-z0-9]{20}\.supabase\.co/, "a real project address is written into the script");
+
+  // It only ever reads from the other project.
+  assert.match(sql, /extensions\.http\(\('GET',/);
+  assert.doesNotMatch(sql, /'(POST|PUT|PATCH|DELETE)'/, "a request that is not a GET");
+  assert.doesNotMatch(sql, /http_(post|put|patch|delete)\(/i);
+
+  // It only ever adds here: an id that already exists is skipped, and nothing is deleted or rewritten.
+  assert.equal((sql.match(/on conflict \(id\) do nothing/g) ?? []).length, 2, "both inserts must skip what already exists");
+  assert.doesNotMatch(sql, /\bdelete\s+from\b/i);
+  assert.doesNotMatch(sql, /\btruncate\b/i);
+  assert.doesNotMatch(sql, /\bupdate\s+public\./i);
+  assert.doesNotMatch(sql, /do update set/i);
+
+  // All or nothing: it checks what it stored against what it read, and the triggers it paused come back on.
+  assert.match(sql, /Everything was undone/);
+  assert.equal((sql.match(/disable trigger user/g) ?? []).length, 2);
+  assert.equal((sql.match(/enable trigger user/g) ?? []).length, 2);
+  assert.match(sql, /tgenabled <> 'O'/, "it must check that no trigger was left off");
+
+  // It leaves nothing behind, and says nothing about people: the report is counts, and nothing is raised as a notice.
+  assert.match(sql, /drop extension if exists http;/);
+  assert.match(sql, /drop function pg_temp\.old_get/);
+  assert.doesNotMatch(sql, /raise notice/i);
+  assert.match(sql.trimEnd(), /select k, v from _leads_copy_report order by n;$/);
 });
 
 test("no key, token or database password is committed", () => {
