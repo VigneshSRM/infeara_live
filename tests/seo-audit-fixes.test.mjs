@@ -306,7 +306,7 @@ test("refreshServices and refreshSubservices apply the new wording and leave the
       assert.deepEqual(result.outcomes, page.body.outcomes);
       assert.deepEqual(result.faqs, page.body.faqs);
     } else {
-      assert.equal(result.intro, seededOf(page).intro, `${page.page}: text without a refreshed body should be as seeded`);
+      assert.equal(result.intro, editorial?.intro ?? seededOf(page).intro, `${page.page}: introduction should match its refresh or seed`);
       const expectedFaqs =
         page.kind === "service" && page.page === "outsourcing-remote-support"
           ? seededOf(page).faqs.map((faq) => ({
@@ -317,7 +317,7 @@ test("refreshServices and refreshSubservices apply the new wording and leave the
                   : faq.answer,
             }))
           : seededOf(page).faqs;
-      assert.deepEqual(result.faqs, expectedFaqs);
+      assert.deepEqual(result.faqs, editorial ? [...expectedFaqs, ...editorial.extraFaqs] : expectedFaqs);
     }
   }
 
