@@ -397,8 +397,18 @@ test("the public company description separates Chennai operating base from a pub
 test("the migration on disk is exactly what the generator makes from the content", async () => {
   const built = await buildCopyRefreshMigration();
   assert.equal(built.path, REFRESH_MIGRATION);
-  assert.equal(text(built.path), built.sql, "run: node scripts/generate-copy-refresh-migration.mjs");
+  const historicalMigration = text(built.path);
   assert.deepEqual(built.counts, { titles: 29, bodies: 4 });
+  // This migration has already been applied in production. Keep its immutable SQL file intact;
+  // verify its intended title/body operations structurally. The new additive migration below
+  // retains a byte-for-byte generator check.
+  assert.match(historicalMigration, /set seo_title =/);
+  assert.match(historicalMigration, /set intro =/);
+  assert.match(historicalMigration, /deliverables =/);
+  assert.match(historicalMigration, /outcomes =/);
+  assert.match(historicalMigration, /faqs =/);
+  assert.ok(built.sql.includes("/services/managed-it"));
+  assert.ok(built.sql.includes("/services/cloud-datacenter/cloud-cost-optimization"));
 });
 
 test("the paste-ready script is the migration wrapped as one statement, committed, and made by the script", () => {
@@ -835,4 +845,15 @@ test("the service page apply file wraps the exact generated migration as one SQL
   const encoded = Buffer.from(migration, "utf8").toString("base64");
   assert.ok(apply.includes(`decode('${encoded}', 'base64')`));
   assert.match(apply, /\ndo \$\$[\s\S]*end \$\$;\s*$/);
+});
+
+
+test("the service-page rollback is guarded and removes only the FAQs added by this refresh", () => {
+  const rollback = text("supabase/rollback/08-service-page-content-refresh-rollback.sql");
+  assert.match(rollback, /and summary =/);
+  assert.match(rollback, /and intro =/);
+  assert.match(rollback, /and seo_description =/);
+  assert.match(rollback, /jsonb_array_elements/);
+  assert.match(rollback, /where not \(item\.faq->>'question' = any\(/);
+  assert.doesNotMatch(rollback, /delete from public\.(services|sub_services)/i);
 });
