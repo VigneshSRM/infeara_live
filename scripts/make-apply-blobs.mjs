@@ -66,6 +66,11 @@ const targets = [
     "supabase/apply/07-seo-audit-copy.sql",
     "SEO audit: place names in 28 search titles, fuller text on 4 service pages",
   ],
+  [
+    ["supabase/migrations/20261129210000_service_page_content_refresh.sql"],
+    "supabase/apply/08-service-page-content-refresh.sql",
+    "service-page editorial refresh: 24 service and focused-service pages",
+  ],
 ];
 
 // Whole-line `begin;` / `commit;` only. tests/core-services.test.mjs applies the same rule.

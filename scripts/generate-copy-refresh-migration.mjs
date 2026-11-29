@@ -77,6 +77,7 @@ function bodyUpdate(page, seeded) {
   if changed = 0 then skipped := array_append(skipped, ${q(`${path} (text)`)}); end if;`;
 }
 
+
 function auditTriggerCheck(table) {
   return `to_regclass('public.${table}') is not null and exists (
     select 1 from pg_trigger

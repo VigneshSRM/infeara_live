@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbSchema } from "@/components/site/Breadcrumbs";
 import { CtaBand } from "@/components/site/CtaBand";
-import { FaqList } from "@/components/site/FaqList";
+import { FaqList, faqSchema } from "@/components/site/FaqList";
 import { Figure } from "@/components/site/Figure";
 import { PageFrame } from "@/components/site/PageFrame";
 import { PageHero } from "@/components/site/PageHero";
@@ -13,6 +13,7 @@ import { subservicePath } from "@/lib/content/subservice-model";
 import { figureImage } from "@/lib/site-images";
 import { pageMetadata } from "@/lib/metadata";
 import { SITE_URL } from "@/lib/site";
+import { serviceArea } from "@/lib/seo/service-area";
 
 export const revalidate = 300;
 
@@ -46,12 +47,13 @@ export default async function CybersecurityCorePage() {
     description: service.seo.description,
     url: `${SITE_URL}/services/${service.slug}`,
     provider: { "@type": "Organization", name: "Infeara Technologies", url: SITE_URL },
-    areaServed: { "@type": "Country", name: "India" },
+    areaServed: serviceArea,
   };
 
   return (
     <>
       <JsonLd data={schema} />
+      <JsonLd data={faqSchema(service.faqs)} />
       <JsonLd data={breadcrumbSchema(crumbs)} />
       <PageFrame>
         <PageHero

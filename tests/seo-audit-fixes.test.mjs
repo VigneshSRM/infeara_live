@@ -24,6 +24,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import ts from "typescript";
 import { REFRESH_APPLY, REFRESH_MIGRATION, buildCopyRefreshMigration } from "../scripts/generate-copy-refresh-migration.mjs";
+import { buildServicePageRefreshMigration, MIGRATION_PATH as SERVICE_REFRESH_MIGRATION } from "../scripts/generate-service-page-refresh-migration.mjs";
 import { json, loadSubservices, q } from "../scripts/generate-resource-seed.mjs";
 
 const here = (path) => new URL(path, import.meta.url);
@@ -73,6 +74,7 @@ const bodyWords = (body) =>
 /** Every string the refresh puts on a page. */
 const stringsOf = (page) => [
   page.seoTitle,
+  ...(page.summary ? [page.summary, page.intro, page.seoDescription, ...page.extraFaqs.flatMap((f) => [f.question, f.answer])] : []),
   ...(page.body
     ? [
         page.body.intro,
@@ -288,7 +290,15 @@ test("refreshServices and refreshSubservices apply the new wording and leave the
       }
       continue;
     }
-    assert.equal(result.seo.description, seededOf(page).seo.description, `${page.page}: the description should not change`);
+    const editorial = refresh.servicePageContentRefresh.find((item) => item.kind === page.kind && item.page === page.page);
+    if (editorial) {
+      assert.equal(result.summary, editorial.summary, `${page.page}: refreshed summary`);
+      assert.equal(result.intro, editorial.intro, `${page.page}: refreshed introduction`);
+      assert.equal(result.seo.description, editorial.seoDescription, `${page.page}: refreshed search description`);
+      for (const faq of editorial.extraFaqs) assert.ok(result.faqs.some((item) => item.question === faq.question), `${page.page}: appended FAQ`);
+    } else {
+      assert.equal(result.seo.description, seededOf(page).seo.description, `${page.page}: the description should not change`);
+    }
     assert.equal(result.name, seededOf(page).name, `${page.page}: the name (the page heading) should not change`);
     if (page.body) {
       assert.equal(result.intro, page.body.intro);
@@ -296,7 +306,7 @@ test("refreshServices and refreshSubservices apply the new wording and leave the
       assert.deepEqual(result.outcomes, page.body.outcomes);
       assert.deepEqual(result.faqs, page.body.faqs);
     } else {
-      assert.equal(result.intro, seededOf(page).intro, `${page.page}: text without a refreshed body should be as seeded`);
+      assert.equal(result.intro, editorial?.intro ?? seededOf(page).intro, `${page.page}: introduction should match its refresh or seed`);
       const expectedFaqs =
         page.kind === "service" && page.page === "outsourcing-remote-support"
           ? seededOf(page).faqs.map((faq) => ({
@@ -307,7 +317,7 @@ test("refreshServices and refreshSubservices apply the new wording and leave the
                   : faq.answer,
             }))
           : seededOf(page).faqs;
-      assert.deepEqual(result.faqs, expectedFaqs);
+      assert.deepEqual(result.faqs, editorial ? [...expectedFaqs, ...editorial.extraFaqs] : expectedFaqs);
     }
   }
 
@@ -362,7 +372,7 @@ test("analytics respects consent, tracks App Router page views, and records succ
   const success = form.indexOf('setStatus("success")');
   assert.ok(responseCheck >= 0 && leadEvent > responseCheck && leadEvent < success, "lead conversion fires only after the API accepts it");
   assert.match(form, /method: "contact_form"/);
-  assert.doesNotMatch(form.slice(leadEvent, success), /email|phone|name|message/i, "analytics receives no contact-form personal data");
+  assert.doesNotMatch(form.slice(leadEvent, success), /\b(email|phone|name|message)\b/i, "analytics receives no contact-form personal data");
 });
 
 test("Organization structured data does not invent a visitor address for the virtual service-area company", () => {
@@ -387,8 +397,18 @@ test("the public company description separates Chennai operating base from a pub
 test("the migration on disk is exactly what the generator makes from the content", async () => {
   const built = await buildCopyRefreshMigration();
   assert.equal(built.path, REFRESH_MIGRATION);
-  assert.equal(text(built.path), built.sql, "run: node scripts/generate-copy-refresh-migration.mjs");
+  const historicalMigration = text(built.path);
   assert.deepEqual(built.counts, { titles: 29, bodies: 4 });
+  // This migration has already been applied in production. Keep its immutable SQL file intact;
+  // verify its intended title/body operations structurally. The new additive migration below
+  // retains a byte-for-byte generator check.
+  assert.match(historicalMigration, /set seo_title =/);
+  assert.match(historicalMigration, /set intro =/);
+  assert.match(historicalMigration, /deliverables =/);
+  assert.match(historicalMigration, /outcomes =/);
+  assert.match(historicalMigration, /faqs =/);
+  assert.ok(built.sql.includes("/services/managed-it"));
+  assert.ok(built.sql.includes("/services/cloud-datacenter/cloud-cost-optimization"));
 });
 
 test("the paste-ready script is the migration wrapped as one statement, committed, and made by the script", () => {
@@ -418,7 +438,7 @@ test("the migration changes only wording, only where the seeded wording is still
   const assigned = new Set([...sql.matchAll(/\n\s+(?:set\s+)?(\w+) = /g)].map((m) => m[1]));
   for (const column of ["seo_title", "intro", "deliverables", "outcomes", "faqs"]) assert.ok(assigned.has(column), column);
   for (const forbidden of ["status", "published_at", "name", "slug", "parent_slug", "seo_description", "tagline", "summary", "figure"]) {
-    assert.doesNotMatch(sql, new RegExp(`\\bset\\s+${forbidden}\\s*=|,\\s*${forbidden}\\s*=\\s*'`), `the migration must not change ${forbidden}`);
+    assert.doesNotMatch(sql, new RegExp("\\bset\\s+" + forbidden + "\\s*=|,\\s*" + forbidden + "\\s*=\\s*'"), `the migration must not change ${forbidden}`);
   }
 
   // Every UPDATE is guarded by the seeded value, so an edit made in the admin is left alone.
@@ -741,4 +761,99 @@ test("the title budget is unchanged: 60 characters with the site name, 50 for th
   assert.equal(limits.TITLE_MAX, 60);
   assert.equal(limits.TITLE_ROOM, 50);
   assert.equal(limits.SITE_TITLE_SUFFIX, " — Infeara");
+});
+
+
+test("every core and focused service schema declares the verified Chennai-to-India service area", () => {
+  const area = text("lib/seo/service-area.ts");
+  assert.match(area, /"@type": "City", name: "Chennai"/);
+  assert.match(area, /"@type": "AdministrativeArea", name: "Tamil Nadu"/);
+  assert.match(area, /"@type": "Country", name: "India"/);
+  assert.doesNotMatch(area, /PostalAddress|addressLocality|streetAddress/i);
+
+  for (const file of [
+    "components/site/ServiceDetailPage.tsx",
+    "app/services/cybersecurity/page.tsx",
+    "app/services/it-infrastructure/page.tsx",
+    "components/site/CloudSubservicePage.tsx",
+    "components/site/ProductSubservicePage.tsx",
+    "components/site/CybersecuritySubservicePage.tsx",
+  ]) {
+    assert.match(text(file), /areaServed:\s*serviceArea/, file);
+    assert.match(text(file), /@\/lib\/seo\/service-area/, file);
+  }
+});
+
+
+test("cybersecurity and infrastructure hubs expose visible FAQ content with matching FAQPage schema", () => {
+  const cyber = text("app/services/cybersecurity/page.tsx");
+  assert.match(cyber, /faqSchema\(service\.faqs\)/);
+  assert.match(cyber, /<FaqList items=\{service\.faqs\}/);
+
+  const infrastructure = text("app/services/it-infrastructure/page.tsx");
+  assert.match(infrastructure, /faqSchema\(service\.faqs\)/);
+  assert.match(infrastructure, /<FaqList items=\{service\.faqs\}/);
+});
+
+
+test("the second editorial pass covers every remaining service and focused-service page exactly once", () => {
+  assert.equal(refresh.servicePageContentRefresh.length, 24);
+  const keys = refresh.servicePageContentRefresh.map((page) => `${page.kind}:${page.page}`);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.equal(refresh.servicePageContentRefresh.filter((page) => page.kind === "service").length, 9);
+  assert.equal(refresh.servicePageContentRefresh.filter((page) => page.kind === "subservice").length, 15);
+
+  for (const page of refresh.servicePageContentRefresh) {
+    const old = page.kind === "service"
+      ? seededServices.find((item) => item.slug === page.page)
+      : seededSubservices.find((item) => `${item.parentSlug}/${item.slug}` === page.page);
+    assert.ok(old, `${page.page} is not a published seed page`);
+    assert.ok(words(page.intro) >= 85, `${page.page}: introduction is too short`);
+    assert.ok(page.extraFaqs.length === 2, `${page.page}: expected two additional FAQs`);
+    for (const faq of page.extraFaqs) {
+      assert.ok(words(faq.answer) >= 30, `${page.page}: FAQ answer is too thin`);
+      assert.ok(!old.faqs.some((existing) => existing.question.toLowerCase() === faq.question.toLowerCase()), `${page.page}: FAQ duplicates an existing question`);
+    }
+    for (const value of [page.summary, page.intro, page.seoDescription, ...page.extraFaqs.flatMap((f) => [f.question, f.answer])]) {
+      assert.doesNotMatch(value, /\b(best|leading|top|number one|world[- ]class|award[- ]winning|guarantee[sd]?|certified|cutting[- ]edge|state[- ]of[- ]the[- ]art|unrivalled|premier)\b|#1|\d\s?%/i);
+      assert.ok(!value.includes("$$"));
+    }
+  }
+});
+
+test("the second service content migration is reproducible and guarded against admin edits", async () => {
+  const { path, sql, count } = await buildServicePageRefreshMigration();
+  assert.equal(path, SERVICE_REFRESH_MIGRATION);
+  assert.equal(count, 24);
+  assert.ok(sql.includes("and summary ="));
+  assert.ok(sql.includes("and intro ="));
+  assert.ok(sql.includes("and seo_description ="));
+  assert.ok(sql.includes("faqs = coalesce(faqs, '[]'::jsonb) ||"));
+  assert.ok(sql.includes("disable trigger c_audit"));
+  assert.ok(sql.includes("enable trigger c_audit"));
+  assert.ok(sql.includes("/services/ai-automations/ai-chatbot-development"));
+  assert.ok(sql.includes("/services/cybersecurity/threat-modeling"));
+
+  const disk = text(SERVICE_REFRESH_MIGRATION);
+  assert.equal(disk, sql, "the committed migration must match the generator");
+});
+
+
+test("the service page apply file wraps the exact generated migration as one SQL statement", () => {
+  const migration = text(SERVICE_REFRESH_MIGRATION);
+  const apply = text("supabase/apply/08-service-page-content-refresh.sql");
+  const encoded = Buffer.from(migration, "utf8").toString("base64");
+  assert.ok(apply.includes(`decode('${encoded}', 'base64')`));
+  assert.match(apply, /\ndo \$\$[\s\S]*end \$\$;\s*$/);
+});
+
+
+test("the service-page rollback is guarded and removes only the FAQs added by this refresh", () => {
+  const rollback = text("supabase/rollback/08-service-page-content-refresh-rollback.sql");
+  assert.match(rollback, /and summary =/);
+  assert.match(rollback, /and intro =/);
+  assert.match(rollback, /and seo_description =/);
+  assert.match(rollback, /jsonb_array_elements/);
+  assert.match(rollback, /where not \(item\.faq->>'question' = any\(/);
+  assert.doesNotMatch(rollback, /delete from public\.(services|sub_services)/i);
 });

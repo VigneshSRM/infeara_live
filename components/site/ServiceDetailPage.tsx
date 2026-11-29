@@ -11,6 +11,7 @@ import { SectionHeading } from "@/components/site/SectionHeading";
 import { relatedServices } from "@/lib/content";
 import type { Service } from "@/lib/content/types";
 import { SITE_URL } from "@/lib/site";
+import { serviceArea } from "@/lib/seo/service-area";
 
 const schematicVariants = ["loop", "mesh", "layers", "grid", "timeline"] as const;
 
@@ -27,7 +28,7 @@ function serviceSchema(service: Service) {
       name: "Infeara Technologies",
       url: SITE_URL,
     },
-    areaServed: { "@type": "Country", name: "India" },
+    areaServed: serviceArea,
   };
 }
 
