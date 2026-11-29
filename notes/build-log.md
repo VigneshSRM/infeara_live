@@ -810,3 +810,42 @@ already carried the corrected wording.
 - The industries' `sort_order` and a few summaries differ between the live site and the repository.
 - Older tables on the live project hold broader default privileges than their policies need (see the Mumbai note).
 - The cookie policy still names Google only; the paragraph for Vercel Web Analytics is in the entry above.
+
+## 29 November 2026 (evening): main moved while PR #28 was open; an Outrank badge asked for, then withdrawn
+
+**What happened on `main`.** Between 16:04 and 16:27 UTC four PRs were merged: #29 (Vercel's own bot, "Install and
+configure Vercel Analytics"), and #30, #31, #32 (service-page SEO and content, with two new migrations and a CI
+workflow, `.github/workflows/service-pages-validation.yml`, that runs `npm run typecheck` and `npm run test:unit`
+on pull requests). `main` was then at `d7b838a` and passes all 312 of its unit tests. PR #28 was merged with it
+(`2b78ae6`); four files conflicted and were settled by hand.
+
+**Vercel Analytics: this branch's version is kept, the bot's is dropped.** Both added a component called
+`VercelAnalytics` to the root layout. The bot's is the package's bare component: it loads for every visitor before
+they choose, and on `/admin` too. This branch's (`components/analytics/VercelAnalytics.tsx`) loads only after "Allow
+analytics" and never on `/admin`, which keeps the banner's "Nothing is loaded before you choose" and the privacy
+policy's "Analytics is disabled until you choose to allow it" true. The layout now has one import of the package
+(inside that component) and one `<VercelAnalytics />`. Counting every visitor instead is a one-line change in the
+layout, and the banner, the preferences box and the privacy policy would have to change with it. The owner has not
+decided; until they do, merging this PR replaces the bot's behaviour with the consent-gated one.
+
+**The three failing tests, now.** `main` fixed them itself. The lead-event check got word boundaries (the old
+pattern matched the "name" in `window.location.pathname`); the Organization check was rewritten and `main`'s
+version is the one kept; and the already-applied `20261121120000_seo_audit_copy.sql` was declared immutable, so its
+test now checks the file's operations instead of comparing it with the generator's output. This branch keeps its
+own, stricter lead-event check (it pins the exact event and reads the form's real field names).
+
+**One change of mine was taken back.** In the earlier fix this branch had regenerated that applied migration and its
+paste-ready copy `supabase/apply/07-seo-audit-copy.sql` (one FAQ answer, 4 characters shorter). With `main` treating
+the file as immutable and no test needing the change, both files are back to exactly what `main` has. Rule, again:
+an applied migration is never edited; later wording goes in a new guarded migration.
+
+**Two apply scripts are numbered 08.** `08-careers.sql` (this branch) and `08-service-page-content-refresh.sql`
+(`main`) are independent and differently named. Renaming `08-careers.sql` would mean editing an applied migration's
+header comment and this log, so it was left.
+
+**Outrank badge: asked for, then withdrawn.** The owner pasted Outrank's badge snippet and asked for it on the home
+page, hidden. Before anything was committed they said they do not want it, and it was removed: nothing about Outrank
+is in the repository, on the pushed branch or on `main`. Worth knowing if it comes up again: Outrank's listing for
+infeara.com showed "Pending Badge Verification", its "#1" was a rank inside the "AI Agents" category (the whole
+leaderboard showed #27 of 26), and Google's spam policy lists a link people cannot see as "hidden text and link
+abuse".
