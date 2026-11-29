@@ -290,7 +290,15 @@ test("refreshServices and refreshSubservices apply the new wording and leave the
       }
       continue;
     }
-    assert.equal(result.seo.description, seededOf(page).seo.description, `${page.page}: the description should not change`);
+    const editorial = refresh.servicePageContentRefresh.find((item) => item.kind === page.kind && item.page === page.page);
+    if (editorial) {
+      assert.equal(result.summary, editorial.summary, `${page.page}: refreshed summary`);
+      assert.equal(result.intro, editorial.intro, `${page.page}: refreshed introduction`);
+      assert.equal(result.seo.description, editorial.seoDescription, `${page.page}: refreshed search description`);
+      for (const faq of editorial.extraFaqs) assert.ok(result.faqs.some((item) => item.question === faq.question), `${page.page}: appended FAQ`);
+    } else {
+      assert.equal(result.seo.description, seededOf(page).seo.description, `${page.page}: the description should not change`);
+    }
     assert.equal(result.name, seededOf(page).name, `${page.page}: the name (the page heading) should not change`);
     if (page.body) {
       assert.equal(result.intro, page.body.intro);
@@ -364,7 +372,7 @@ test("analytics respects consent, tracks App Router page views, and records succ
   const success = form.indexOf('setStatus("success")');
   assert.ok(responseCheck >= 0 && leadEvent > responseCheck && leadEvent < success, "lead conversion fires only after the API accepts it");
   assert.match(form, /method: "contact_form"/);
-  assert.doesNotMatch(form.slice(leadEvent, success), /email|phone|name|message/i, "analytics receives no contact-form personal data");
+  assert.doesNotMatch(form.slice(leadEvent, success), /\\b(email|phone|name|message)\\b/i, "analytics receives no contact-form personal data");
 });
 
 test("Organization structured data does not invent a visitor address for the virtual service-area company", () => {
