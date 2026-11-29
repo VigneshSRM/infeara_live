@@ -618,3 +618,63 @@ deleted by it, and the live project was never the target.
   `lib/content/copy-refresh.ts` changed and the migration was not regenerated; the Organization test still
   expects the postal address that was removed on purpose. They are left for that work.
 - 304 of 307 unit tests pass (the 3 above fail).
+
+## 2026-11-29 — Careers: open roles managed in the CMS
+
+The owner asked for the admin portal to let staff load jobs with their descriptions, for the careers page to
+list them, and for visitors to view a role and apply. Until now the roles were a list in the code
+(`lib/content/careers.ts`, empty), so adding one needed a developer and a deploy, and a role had no page of its
+own. This adds the missing module, built the way the other content modules are: database-first, enforced in the
+database, audited.
+
+- **One table, `public.job_openings`** (`supabase/migrations/20261129120000_careers.sql`, paste-ready copy
+  `supabase/apply/08-careers.sql`). Visitors read only a role that is published, whose publish time has come and
+  whose closing day (an India date) has not passed, so a closed role leaves the site on its own. Staff read all;
+  editors and super admins insert and delete; any staff member may update, and an SEO manager only the SEO
+  fields (the guard function is extended, not duplicated). Triggers write the audit log. A role cannot be
+  published without a description. It starts empty on purpose: the site publishes no vacancy until someone adds
+  one.
+- **Applied to the live Mumbai database on 29 Nov** after three rollback-only rehearsals in the same database.
+  Afterwards: 21 columns, 0 rows, row-level security on, 5 policies, 3 triggers, anon holds SELECT only, the SEO
+  guard names `job_openings`, no audit rows, leads still 2, the only staff account still `super_admin`.
+- **Admin** (`/admin/careers`, `/admin/careers/[id]`): list with search, status and type filters, a flag on a
+  published role past its last day, and an **Applications** shortcut into Leads; an editor with the address locked
+  after creation; delete for editors. The save order is fixed and tested: staff check, SEO-only branch (which can
+  never create), editor check, address, closing day, content rules, write, refresh, redirect. A missing table
+  shows a notice that names `supabase/apply/08-careers.sql` instead of a database error.
+- **Public**: `/careers/opportunities` (list, **View role** and **Apply**, an `ItemList`), and
+  `/careers/opportunities/<slug>` (description, facts, `JobPosting` data, the form with the role chosen). A role
+  that is closed, scheduled, a draft or gone is a 404. The sitemap lists open roles without a last-modified date
+  (a posting date is not the page's, and the sitemap test pins that).
+- **Applying** reuses the contact route: an application is a lead whose topic reads "Careers — <title>". The
+  title is capped at 100 characters so that still fits the 120 a lead keeps. No attachments are accepted, so
+  there is no file to store or protect.
+- **Decision for the owner to know about: the structured data.** An on-site role's `JobPosting` names Chennai,
+  Tamil Nadu, India (city and region, no street) because Google requires a location for a role that is not
+  remote. The company has no office, so no street is given. A role ticked "remote" says `TELECOMMUTE` for
+  applicants in India instead. There is no salary anywhere and none is ever invented.
+- **Search title.** A role with no search title of its own gets its title cut at a word to the room the site's
+  60-character budget leaves (the editor's own text is used as typed). Found while rendering a 92-character
+  title, which came out at 57 characters with the site name.
+- **Finding, on the Mumbai project: new tables get broad default privileges.** See
+  `notes/supabase-mumbai-migration.md`. Row-level security still holds, but the Careers migration revokes the
+  defaults first and grants only what its policies use. The older tables have not been tightened.
+
+**How it was checked.** `npx tsc --noEmit` and `npm run build` are clean. The new `tests/careers.test.mjs` has 49
+tests; 18 deliberate breakages (a grant, a policy, the SEO guard, the guard order, the delete guard, `notFound`,
+raw HTML, the preselected role, the sitemap, escaping and others) were each caught. The sandbox cannot reach
+Supabase, so the pages and screens were also run against a stand-in for its REST API that models the visitor
+policy, the staff policies, the SEO-manager guard and the table's checks. Against it: the empty state; two live
+roles (draft, closed and scheduled ones absent); a role published after the build rendering on first visit; the
+`JobPosting` data for an on-site and a remote role; a hostile title shown as text, not markup; an application
+from a role page and a speculative one reaching the leads insert with the right topic and source page; an editor
+creating, editing, refusing a bad save with the text kept, flagging a closed role and deleting after a
+confirmation; an SEO manager changing only the search listing and unable to create; the missing-table notice;
+search, filters and paging; no sideways scroll at 375 px. Public Playwright: 83 of 83 on a production build; HTTP
+smoke: 28 of 28. The stand-in lives only in the sandbox, so those walkthroughs are not in the repository, and it
+does not replace the real database's own checks: the table, its policies and its grants were checked in the real
+database by the rehearsals and again after applying (the counts above).
+- **Not done, and honestly so:** no CV upload, no per-role application count (Leads is searched by topic), and no
+  email to staff when an application arrives (Leads is where they are read).
+- **Still the owner's:** publish the first role from `/admin/careers`. Until then `/careers/opportunities` keeps
+  its honest "no open roles" page.

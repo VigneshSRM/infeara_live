@@ -36,5 +36,6 @@ function checkViolation(message: string | undefined): string {
   if (text.includes("case_studies_representative_is_unnamed")) return "A representative case study cannot name a client.";
   if (text.includes("case_studies_client_is_named")) return "Name the client for a client case study.";
   if (text.includes("white_papers_published_needs_a_file")) return "Add the PDF, or a link to it, before publishing this paper.";
+  if (text.includes("job_openings_published_has_a_description")) return "Add the full description before publishing this role.";
   return "One of the values is outside the allowed range.";
 }

@@ -196,3 +196,24 @@ dates, never a name or a message.
 
 Both scripts read from a source project that has to be alive. The old Sydney project is deleted, so today they have
 nothing to read from; they stay as the record of how the move was done, and for the next one.
+
+## New tables get broad default privileges (found 29 November 2026)
+
+When the Careers table was rehearsed in this project, a table created in `public` came out holding every
+privilege for `anon`, `authenticated` and `service_role`: the project's default privileges hand them to each new
+table. The tables made earlier show the same for `anon` and `authenticated` (DELETE, INSERT, REFERENCES, SELECT,
+TRIGGER, TRUNCATE and UPDATE on, among others, `leads`, `profiles`, `case_studies` and `white_papers`).
+
+**Why it is not an open door today.** Row-level security is on for every table, and the policies decide.
+Checked on the live project as a visitor: no rows come back from `leads`, `profiles` or the audit log, and a
+visitor's write to them is refused. TRUNCATE is not something the Data API can send. But that makes the policies
+the only lock: the grant is not a second one, and a table that were ever created without row-level security
+would be readable and writable by anyone holding the public key.
+
+**What was done.** The Careers migration takes the defaults back first (`revoke all` on its own table from
+`anon` and `authenticated`) and then grants exactly what its policies use: visitors read, signed-in staff
+manage. Nothing else was changed.
+
+**What is not done, and is the owner's call.** Tightening the older tables the same way (revoke, then grant what
+each policy needs), and changing the project's default privileges so that a new table starts with none. Both
+change a live database that holds the leads, so neither was made unasked.

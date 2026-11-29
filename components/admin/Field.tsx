@@ -48,7 +48,7 @@ export function TextField({
   placeholder?: string;
   required?: boolean;
   disabled?: boolean;
-  type?: "text" | "email" | "number" | "datetime-local";
+  type?: "text" | "email" | "number" | "date" | "datetime-local";
   className?: string;
 }) {
   return (

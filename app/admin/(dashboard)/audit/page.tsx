@@ -22,6 +22,7 @@ const TABLES = [
   "blog_posts",
   "case_studies",
   "white_papers",
+  "job_openings",
   "legal_documents",
   "faq_groups",
   "leads",

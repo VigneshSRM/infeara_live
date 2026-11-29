@@ -7,7 +7,8 @@ import { SectionHeading } from "@/components/site/SectionHeading";
 import { Figure } from "@/components/site/Figure";
 import { Schematic } from "@/components/site/Schematic";
 import { pageMetadata } from "@/lib/metadata";
-import { disciplines, openRoles } from "@/lib/content/careers";
+import { listOpenRoles } from "@/lib/content";
+import { disciplines } from "@/lib/content/careers";
 import { company } from "@/lib/content/site";
 
 export const metadata = pageMetadata({
@@ -17,10 +18,13 @@ export const metadata = pageMetadata({
   path: "/careers",
 });
 
-// The header menu lists the sub-services published in the admin, so refresh it like the other public pages.
+// The number of open roles comes from the admin (Admin → Careers) and the header menu lists the sub-services
+// published there, so refresh the page like the other public ones.
 export const revalidate = 300;
 
-export default function CareersPage() {
+export default async function CareersPage() {
+  const roles = await listOpenRoles();
+
   return (
     <PageFrame>
       <PageHero
@@ -82,16 +86,16 @@ export default function CareersPage() {
           <div className="mt-10 flex flex-col gap-6 rounded-[var(--radius-card)] border border-coral/40 bg-ivory p-7 md:flex-row md:items-center md:justify-between md:p-8">
             <div>
               <p className="eyebrow text-coral-ink">
-                {openRoles.length > 0 ? `${openRoles.length} open role${openRoles.length === 1 ? "" : "s"}` : "Vacancies"}
+                {roles.length > 0 ? `${roles.length} open role${roles.length === 1 ? "" : "s"}` : "Vacancies"}
               </p>
               <p className="mt-3 max-w-[46rem] text-[0.95rem] leading-relaxed text-charcoal/80">
-                {openRoles.length > 0
+                {roles.length > 0
                   ? "The roles below are live, with the scope, level and location stated for each."
                   : "We do not have a published vacancy at this time. Speculative applications are still read by the engineering team."}
               </p>
             </div>
             <Link href="/careers/opportunities" className="btn-solid shrink-0 text-sm">
-              {openRoles.length > 0 ? "See open roles" : "Explore opportunities"}
+              {roles.length > 0 ? "See open roles" : "Explore opportunities"}
               <span aria-hidden="true">→</span>
             </Link>
           </div>

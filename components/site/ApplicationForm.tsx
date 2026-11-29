@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { openRoles } from "@/lib/content/careers";
+import { applicationTopic } from "@/lib/content/careers";
 
 type Status = "idle" | "submitting" | "success" | "error";
 
@@ -11,7 +11,17 @@ const inputClass =
 
 const labelClass = "font-heading text-[10px] uppercase tracking-[0.18em] text-charcoal/75";
 
-export function ApplicationForm({ defaultRole }: { defaultRole?: string }) {
+/**
+ * `roles` are the open roles the person can pick from (the page reads them from the database and passes
+ * them in); `defaultRole` is the title of the one to select, when the form sits on that role's own page.
+ */
+export function ApplicationForm({
+  roles = [],
+  defaultRole,
+}: {
+  roles?: readonly { slug: string; title: string }[];
+  defaultRole?: string;
+}) {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -51,7 +61,7 @@ export function ApplicationForm({ defaultRole }: { defaultRole?: string }) {
           email,
           organisation: "",
           phone: String(data.get("phone") ?? "").trim(),
-          interest: role ? `Careers — ${role}` : "Careers",
+          interest: role ? applicationTopic(role) : "Careers",
           message,
           consent: Boolean(consent),
           website: String(data.get("website") ?? ""),
@@ -151,7 +161,7 @@ export function ApplicationForm({ defaultRole }: { defaultRole?: string }) {
           </label>
           <select id="app-role" name="role" defaultValue={defaultRole ?? ""} className={inputClass}>
             <option value="">Speculative application</option>
-            {openRoles.map((role) => (
+            {roles.map((role) => (
               <option key={role.slug} value={role.title}>
                 {role.title}
               </option>
