@@ -791,8 +791,11 @@ already carried the corrected wording.
   document mentions an `@infeara.com` address; all three documents are still published; the audit log has the 3
   rows, recorded as changes by the system. The "last updated" dates were left as they are: the code pairs the same
   dates with this wording.
-- **Visible on the site within about five minutes**, because the legal pages refresh on a five-minute timer; no
-  deploy is needed for it.
+- **Confirmed on the live site at about 15:45 UTC.** Both pages were fetched from www.infeara.com: the new wording
+  is there in all three places and neither page names an address. It takes up to five minutes because the legal
+  pages refresh on a five-minute timer; no deploy was needed. A scan of every public table (counts only) found no
+  `@infeara.com` address in any published content. The staff-only tables hold it only as history and accounts: the
+  audit log keeps the old paragraphs, and there is the staff login and two staff notes.
 - **To undo it,** swap the two wordings in the migration's guards: each old sentence is in the file.
 - **One difference remains in those documents, left alone on purpose:** the privacy policy's "Children" paragraph
   reads "contact us and we will delete it" where the code says "submit a request through the website contact form
