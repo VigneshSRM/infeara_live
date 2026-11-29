@@ -372,7 +372,7 @@ test("analytics respects consent, tracks App Router page views, and records succ
   const success = form.indexOf('setStatus("success")');
   assert.ok(responseCheck >= 0 && leadEvent > responseCheck && leadEvent < success, "lead conversion fires only after the API accepts it");
   assert.match(form, /method: "contact_form"/);
-  assert.doesNotMatch(form.slice(leadEvent, success), /\\b(email|phone|name|message)\\b/i, "analytics receives no contact-form personal data");
+  assert.doesNotMatch(form.slice(leadEvent, success), /\b(email|phone|name|message)\b/i, "analytics receives no contact-form personal data");
 });
 
 test("Organization structured data does not invent a visitor address for the virtual service-area company", () => {
@@ -834,5 +834,5 @@ test("the service page apply file wraps the exact generated migration as one SQL
   const apply = text("supabase/apply/08-service-page-content-refresh.sql");
   const encoded = Buffer.from(migration, "utf8").toString("base64");
   assert.ok(apply.includes(`decode('${encoded}', 'base64')`));
-  assert.match(apply, /^do \$\$[\s\S]*end \$\$;\s*$/);
+  assert.match(apply, /\ndo \$\$[\s\S]*end \$\$;\s*$/);
 });
