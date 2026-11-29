@@ -105,7 +105,8 @@ export async function buildCopyRefreshMigration() {
   };
 
   const titles = refresh.refreshedPages.map((page) => titleUpdate(page, seededFor(page)));
-  const bodies = refresh.refreshedPages.filter((page) => page.body).map((page) => bodyUpdate(page, seededFor(page)));\n  const expanded = refresh.refreshedPages.filter((page) => page.body).map((page) => rowOf(page).path);
+  const bodies = refresh.refreshedPages.filter((page) => page.body).map((page) => bodyUpdate(page, seededFor(page)));
+  const expanded = refresh.refreshedPages.filter((page) => page.body).map((page) => rowOf(page).path);
 
   const pageCount = refresh.refreshedPages.filter((page) => page.kind !== "blog").length;
   const blogCount = refresh.refreshedPages.length - pageCount;
