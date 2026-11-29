@@ -24,6 +24,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import ts from "typescript";
 import { REFRESH_APPLY, REFRESH_MIGRATION, buildCopyRefreshMigration } from "../scripts/generate-copy-refresh-migration.mjs";
+import { buildServicePageRefreshMigration, MIGRATION_PATH as SERVICE_REFRESH_MIGRATION } from "../scripts/generate-service-page-refresh-migration.mjs";
 import { json, loadSubservices, q } from "../scripts/generate-resource-seed.mjs";
 
 const here = (path) => new URL(path, import.meta.url);
@@ -73,6 +74,7 @@ const bodyWords = (body) =>
 /** Every string the refresh puts on a page. */
 const stringsOf = (page) => [
   page.seoTitle,
+  ...(page.summary ? [page.summary, page.intro, page.seoDescription, ...page.extraFaqs.flatMap((f) => [f.question, f.answer])] : []),
   ...(page.body
     ? [
         page.body.intro,
@@ -773,4 +775,47 @@ test("cybersecurity and infrastructure hubs expose visible FAQ content with matc
   const infrastructure = text("app/services/it-infrastructure/page.tsx");
   assert.match(infrastructure, /faqSchema\(service\.faqs\)/);
   assert.match(infrastructure, /<FaqList items=\{service\.faqs\}/);
+});
+
+
+test("the second editorial pass covers every remaining service and focused-service page exactly once", () => {
+  assert.equal(refresh.servicePageContentRefresh.length, 24);
+  const keys = refresh.servicePageContentRefresh.map((page) => `${page.kind}:${page.page}`);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.equal(refresh.servicePageContentRefresh.filter((page) => page.kind === "service").length, 9);
+  assert.equal(refresh.servicePageContentRefresh.filter((page) => page.kind === "subservice").length, 15);
+
+  for (const page of refresh.servicePageContentRefresh) {
+    const old = page.kind === "service"
+      ? seededServices.find((item) => item.slug === page.page)
+      : seededSubservices.find((item) => `${item.parentSlug}/${item.slug}` === page.page);
+    assert.ok(old, `${page.page} is not a published seed page`);
+    assert.ok(words(page.intro) >= 85, `${page.page}: introduction is too short`);
+    assert.ok(page.extraFaqs.length === 2, `${page.page}: expected two additional FAQs`);
+    for (const faq of page.extraFaqs) {
+      assert.ok(words(faq.answer) >= 30, `${page.page}: FAQ answer is too thin`);
+      assert.ok(!old.faqs.some((existing) => existing.question.toLowerCase() === faq.question.toLowerCase()), `${page.page}: FAQ duplicates an existing question`);
+    }
+    for (const value of [page.summary, page.intro, page.seoDescription, ...page.extraFaqs.flatMap((f) => [f.question, f.answer])]) {
+      assert.doesNotMatch(value, /\\b(best|leading|top|number one|world[- ]class|award[- ]winning|guarantee[sd]?|certified|cutting[- ]edge|state[- ]of[- ]the[- ]art|unrivalled|premier)\\b|#1|\\d\\s?%/i);
+      assert.ok(!value.includes("$$"));
+    }
+  }
+});
+
+test("the second service content migration is reproducible and guarded against admin edits", async () => {
+  const { path, sql, count } = await buildServicePageRefreshMigration();
+  assert.equal(path, SERVICE_REFRESH_MIGRATION);
+  assert.equal(count, 24);
+  assert.ok(sql.includes("and summary ="));
+  assert.ok(sql.includes("and intro ="));
+  assert.ok(sql.includes("and seo_description ="));
+  assert.ok(sql.includes("faqs = coalesce(faqs, '[]'::jsonb) ||"));
+  assert.ok(sql.includes("disable trigger c_audit"));
+  assert.ok(sql.includes("enable trigger c_audit"));
+  assert.ok(sql.includes("/services/ai-automations/ai-chatbot-development"));
+  assert.ok(sql.includes("/services/cybersecurity/threat-modeling"));
+
+  const disk = text(SERVICE_REFRESH_MIGRATION);
+  assert.equal(disk, sql, "the committed migration must match the generator");
 });
