@@ -420,7 +420,7 @@ test("the migration changes only wording, only where the seeded wording is still
   const assigned = new Set([...sql.matchAll(/\n\s+(?:set\s+)?(\w+) = /g)].map((m) => m[1]));
   for (const column of ["seo_title", "intro", "deliverables", "outcomes", "faqs"]) assert.ok(assigned.has(column), column);
   for (const forbidden of ["status", "published_at", "name", "slug", "parent_slug", "seo_description", "tagline", "summary", "figure"]) {
-    assert.doesNotMatch(sql, new RegExp(`\bset\s+${forbidden}\s*=|,\s*${forbidden}\s*=\s*'`), `the migration must not change ${forbidden}`);
+    assert.doesNotMatch(sql, new RegExp("\\bset\\s+" + forbidden + "\\s*=|,\\s*" + forbidden + "\\s*=\\s*'"), `the migration must not change ${forbidden}`);
   }
 
   // Every UPDATE is guarded by the seeded value, so an edit made in the admin is left alone.
@@ -826,5 +826,5 @@ test("the service page apply file wraps the exact generated migration as one SQL
   const apply = text("supabase/apply/08-service-page-content-refresh.sql");
   const encoded = Buffer.from(migration, "utf8").toString("base64");
   assert.ok(apply.includes(`decode('${encoded}', 'base64')`));
-  assert.match(apply, /^do \\$\\$[\s\\S]*end \\$\\$;\s*$/);
+  assert.match(apply, /^do \$\$[\s\S]*end \$\$;\s*$/);
 });
