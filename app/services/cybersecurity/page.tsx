@@ -13,6 +13,7 @@ import { subservicePath } from "@/lib/content/subservice-model";
 import { figureImage } from "@/lib/site-images";
 import { pageMetadata } from "@/lib/metadata";
 import { SITE_URL } from "@/lib/site";
+import { serviceArea } from "@/lib/seo/service-area";
 
 export const revalidate = 300;
 
@@ -46,7 +47,7 @@ export default async function CybersecurityCorePage() {
     description: service.seo.description,
     url: `${SITE_URL}/services/${service.slug}`,
     provider: { "@type": "Organization", name: "Infeara Technologies", url: SITE_URL },
-    areaServed: { "@type": "Country", name: "India" },
+    areaServed: serviceArea,
   };
 
   return (
