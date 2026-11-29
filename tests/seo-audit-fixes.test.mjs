@@ -763,3 +763,14 @@ test("every core and focused service schema declares the verified Chennai-to-Ind
     assert.match(text(file), /@\/lib\/seo\/service-area/, file);
   }
 });
+
+
+test("cybersecurity and infrastructure hubs expose visible FAQ content with matching FAQPage schema", () => {
+  const cyber = text("app/services/cybersecurity/page.tsx");
+  assert.match(cyber, /faqSchema\(service\.faqs\)/);
+  assert.match(cyber, /<FaqList items=\{service\.faqs\}/);
+
+  const infrastructure = text("app/services/it-infrastructure/page.tsx");
+  assert.match(infrastructure, /faqSchema\(service\.faqs\)/);
+  assert.match(infrastructure, /<FaqList items=\{service\.faqs\}/);
+});
