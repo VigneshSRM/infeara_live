@@ -591,3 +591,30 @@ has the record.
 - **Still the owner's:** revoke the old secret key and delete `OLD_SUPABASE_SERVICE_ROLE_KEY`; add the new
   project's `vercel_production` key to Vercel as `SUPABASE_SERVICE_ROLE_KEY`, then disable the legacy keys; set up
   email.
+
+## 2026-11-28 — The old Sydney project deleted
+
+The owner deleted the old Supabase project (`plxnxfqudvvqmieptyei`, Sydney) from the Supabase dashboard, after the
+content and the leads had been copied and checked. The connected tooling could not do it: its Supabase account
+only sees the organisation that holds the new project, and its delete call was refused with a 403. Nothing was
+deleted by it, and the live project was never the target.
+
+- **Checked before it was deleted.** Nothing needed it. The live site's login, reset-password and accept-invite
+  pages and their scripts mention the old project 0 times and the new one once; the public pages mention
+  neither; the repository has no hard-coded reference, no Supabase functions and no CI; the team's other Vercel
+  project (a personal portfolio) uses a different Supabase project. The old project held the same 14 tables as
+  the new one, the 5 standard helper functions, 1 user and two empty storage buckets.
+- **Checked after.** Its address no longer resolves (22:37 UTC). The live project is healthy and Vercel still
+  points at it. A fresh test enquiry through the live form returned 202, landed in the Mumbai database and read
+  `bom1::bom1`; it was removed again. The same check was repeated after the production redeploy at 23:03 UTC.
+- **The Vercel variable** `OLD_SUPABASE_SERVICE_ROLE_KEY` was deleted. The three live variables were left alone.
+  The old key died with the project.
+- **No way back.** `notes/supabase-mumbai-migration.md` now says so, replaces its rollback steps with how to
+  rebuild, and lists backups as the owner's to plan: the new project is on the free plan. The guard test
+  `tests/database-move.test.mjs` now fails if the note tells anyone to revoke the old key or to roll back.
+- **Seen on the way, not part of this change.** Three unit tests fail on `main`, and they fail the same way on a
+  clean checkout of it. All three come from the SEO work in PRs #26 and #27, which says its tests had not been
+  run: the analytics test objects to the new `generate_lead` event; the generated-migration test fails because
+  `lib/content/copy-refresh.ts` changed and the migration was not regenerated; the Organization test still
+  expects the postal address that was removed on purpose. They are left for that work.
+- 304 of 307 unit tests pass (the 3 above fail).

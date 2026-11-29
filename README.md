@@ -71,15 +71,15 @@ cannot change a project's Function Region, and a file in git is reviewed and sur
   change a project's region, so this was a move to a new project: `notes/supabase-mumbai-migration.md` records
   what was copied (the public content, then on the same day the four leads and the two notes on them), what
   was not (the old audit log, which only holds history, and the old owner account; there were no drafts and no
-  uploaded files), what the owner still has to do, and how to go back. The old Sydney project was only ever
-  read from and still holds the originals. A request is now served and queried inside India. Pages are still cached on Vercel's edge near each visitor and analytics is
-  Google's, so no page may claim that *all* data stays in India.
+  uploaded files), what the owner still has to do, and why there is no way back. The old Sydney project was only
+  ever read from, and the owner deleted it on 28 November 2026 once everything had been copied and checked. A
+  request is now served and queried inside India. Pages are still cached on Vercel's edge near each visitor and
+  analytics is Google's, so no page may claim that *all* data stays in India.
 - **`SUPABASE_SERVICE_ROLE_KEY` is not set in production yet.** The new project's secret key (named
   `vercel_production` in its API Keys) has to be added by the owner, as a Sensitive variable, then redeployed.
   Until then *Create account* and *Send invitation* in `/admin/users` say the key is missing; nothing else is
-  affected. The old project's key is kept in Vercel as `OLD_SUPABASE_SERVICE_ROLE_KEY`; it was shown in a
-  working session's logs when the leads were copied, so revoke it in the old project and delete the variable
-  (the note says how).
+  affected. The old project's key died with the old project, and the Vercel variable that held it was
+  deleted.
 
 `notes/hosting-region.md` has the evidence, how to check the live region after a deployment (`regions` in the
 deployment record, and the second part of the `X-Vercel-Id` header), and how to check the database's region.

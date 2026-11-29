@@ -22,17 +22,21 @@ test("the move is written down: where the database is, what moved, what did not,
     "kbelphvjlsvbsktgriwc", // the new project
     "plxnxfqudvvqmieptyei", // the old one, which must not be lost track of
     "## Not moved",
-    "## Rolling back",
+    "## No way back to the old project",
     "## What the owner still has to do",
     "SUPABASE_SERVICE_ROLE_KEY",
     "OLD_SUPABASE_SERVICE_ROLE_KEY",
     "vercel_production",
     "supabase/migrate/01-copy-live-content.sql",
     "supabase/migrate/02-copy-leads.sql",
-    "Revoke the old project's secret key",
+    "Deleted by the owner on 28 November 2026",
   ]) {
     assert.ok(note.includes(needle), `the note does not mention ${needle}`);
   }
+
+  // The old project is gone, so the note must not tell anyone to revoke its key or to roll back to it.
+  assert.ok(!note.includes("Revoke the old project's secret key"), "the note still tells the owner to revoke a key of a deleted project");
+  assert.doesNotMatch(note, /^## Rolling back$/m, "the note still has a rollback section for a project that no longer exists");
 
   // What did not come across must be named, so nobody assumes it did, and what was counted as empty must say so.
   const notMoved = note

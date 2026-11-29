@@ -5,14 +5,14 @@ functions had been moved to Mumbai the day before). Supabase cannot change the r
 exists ("Once you select a region for your project, you cannot change it", [Supabase: Available
 regions](https://supabase.com/docs/guides/platform/regions)), so this was a move to a **new project** in
 `ap-south-1` (South Asia, Mumbai), not a setting. This note records what was done, how it was checked, what
-did **not** come across, what the owner still has to do, and how to go back.
+did **not** come across, what the owner still has to do, and why there is no way back to the old project.
 
 ## Where things are now
 
 | | Project | Region | State |
 | :--- | :--- | :--- | :--- |
 | **Live** | `infeara-mumbai`, ref `kbelphvjlsvbsktgriwc`, organisation Alpha, free plan, Postgres 17 | **Mumbai, `ap-south-1`** | Serving the site since 21:00 UTC on 28 November 2026 (production deployment `dpl_FMrbcSLrJQBU3b7N1E3iJCA9b5tn`). |
-| Old | ref `plxnxfqudvvqmieptyei` | Sydney, `ap-southeast-2` | **Unchanged: it was only ever read from.** Still holds the original leads and notes, its audit log and the old owner account. Keep it, paused, for a few weeks. |
+| Old | ref `plxnxfqudvvqmieptyei` | Sydney, `ap-southeast-2` | **Deleted by the owner on 28 November 2026**, once the content and the leads had been copied and checked. Its address no longer resolves (checked at 22:37 UTC). It was only ever read from. Before it went, the live site's pages and scripts, the repository and the team's other Vercel project were checked: none referred to it. |
 
 How the region is known. Supabase's own record of the new project says `region: ap-south-1`. Public DNS agrees:
 `db.kbelphvjlsvbsktgriwc.supabase.co` has one address, `2406:da1a:1cb4:bf02:2ae8:faa9:c600:854b`, in Amazon's
@@ -104,21 +104,25 @@ The leads copy, before it ran and after:
 
 ## Not moved
 
-The leads were the last thing of substance in the old project. What did not come across, all of it still there:
+The old project was deleted by the owner on 28 November 2026, after the content and the leads had been copied and
+checked, so nothing in it can be copied any more. What was left behind in it, and is therefore gone:
 
 - **The old audit log**: 47 lines, 11 of them about the leads (their creation and edits) and the rest about the
   seed and about content edits. The new log starts with the 29 lines its own seed wrote, plus the one `import`
-  line. It can be copied in as well if the owner wants the trail; nothing needs it to work.
+  line. Nothing needs the old lines to work.
 - **The old owner account and its password.** It was the only account over there. It was recreated here with no
   password (see "The owner's login").
-- **The original leads and notes.** They were copied, not moved: the four originals are still in the old project.
+- **The original leads and notes.** They were copied, not moved. The copies in Mumbai are now the only ones, and
+  the owner has since worked on them there: the audit log shows two deleted and the other two closed on
+  28 November, which is why the staff area shows fewer than the four that were copied.
 
-Counted on 28 November with the old project's key (counts only, nothing else read): there are **no drafts,
-scheduled or archived rows** (every content table over there has exactly the rows that were copied), and **no
-uploaded files** (its media table has no rows and both storage buckets are empty).
+Counted on 28 November with the old project's key, before it was deleted (counts only, nothing else read): there
+were **no drafts, scheduled or archived rows** (every content table over there had exactly the rows that were
+copied), and **no uploaded files** (its media table had no rows and both storage buckets were empty).
 
-**The old project's secret key** is still in Vercel as `OLD_SUPABASE_SERVICE_ROLE_KEY`. It was read once, to copy
-the leads, so it was shown in the working session's logs. Revoke it (below): nothing needs it any more.
+**The old project's secret key** was read once, to copy the leads, so it was shown in the working session's logs.
+It died with the project, and the Vercel variable that held it (`OLD_SUPABASE_SERVICE_ROLE_KEY`) was deleted on
+28 November. The three live variables were left alone.
 
 ## What the owner still has to do
 
@@ -129,17 +133,14 @@ the leads, so it was shown in the working session's logs. Revoke it (below): not
 2. **Then disable the legacy API keys** of the new project (*API Keys → Legacy*). The legacy `service_role` key
    was shown in the working session that did this move, so treat it as exposed. Do step 1 first: the site must
    not depend on it.
-3. **Revoke the old project's secret key**, then delete `OLD_SUPABASE_SERVICE_ROLE_KEY` from Vercel. In the old
-   project (`plxnxfqudvvqmieptyei`): *Project Settings → API Keys → Secret keys*, delete or rotate the key. It was
-   shown in the working session's logs when the leads were copied. The copy is verified and nothing else is left
-   to carry, so do it soon; if the site is ever rolled back, a new key takes a minute to make.
-4. **Set up email.** The built-in sender is limited to a couple of messages an hour and only reaches members
+3. **Set up email.** The built-in sender is limited to a couple of messages an hour and only reaches members
    of the Supabase organisation. Add an SMTP provider under *Authentication → Emails*, and set the *Reset
    Password* template to `{{ .SiteURL }}/admin/reset-password#token_hash={{ .TokenHash }}&type=recovery` as the
    README says, so a reset link works in any browser. Until then a reset email may not arrive.
-5. **Retire the old project** after a few weeks of the new one behaving: pause it, later delete it. Look at
-   `/admin/leads` once more first, and decide whether its old audit log matters to you.
-6. The database password of the new project was given to the owner once, in the chat, and is stored nowhere
+4. **Plan for backups.** The new project is on the free plan, which has no automatic backups (they are a
+   paid-plan feature), and there is no old project to fall back on. A free project is also paused after about a
+   week without activity, and a paused project fails every request until it is restored. See the next section.
+5. The database password of the new project was given to the owner once, in the chat, and is stored nowhere
    else. The website does not use it. Reset it under *Project Settings → Database* whenever direct access is
    wanted.
 
@@ -158,20 +159,22 @@ serves, is older than the repository's seed:
 - **`industries`** differ in `sort_order` on all eight rows, and in `enterprise-offices.services`. A few
   summaries and search descriptions on the services differ too, as does `application-development.published_at`.
 
-None of this changed at the switch: copying exactly was the point.
+None of this changed at the switch: copying exactly was the point. The SEO work in PR #27 later aligned the
+FAQs and the Chennai managed-IT article in the live CMS with the repository. The three points above were still
+true when checked again on 29 November.
 
-## Rolling back
+## No way back to the old project
 
-1. In Vercel set `NEXT_PUBLIC_SUPABASE_URL` back to `https://plxnxfqudvvqmieptyei.supabase.co` and
-   `NEXT_PUBLIC_SUPABASE_ANON_KEY` back to the old project's publishable key
-   (`sb_publishable_7mz3F3bBZTpmyldArIxLLg_mXZ8eo45`, public: it is in every page the old build sent). Rename
-   `OLD_SUPABASE_SERVICE_ROLE_KEY` back to `SUPABASE_SERVICE_ROLE_KEY` (or remove the new one first, if step 1
-   above was done). If the old secret key has been revoked since, make a new one in the old project and use that.
-2. Make a new production deployment (a push to `main` does it). `NEXT_PUBLIC_*` values are baked in, so
-   changing them without a build changes nothing. The last deployment on the old project was
-   `dpl_7AqFicrudjaJ6B3xEX8n96MpJp2k`.
-3. Enquiries and edits made on the new project after the switch stay there. Copy them back first if they
-   matter, because the old project does not have them. The four old leads are in both projects.
+The old project is deleted, so the site cannot be pointed back at it. If the Mumbai project ever has to be
+replaced, build a new one the way this move did: create a project in `ap-south-1`, apply the schema, grants, seed
+and content migrations from this repository, and put the new `NEXT_PUBLIC_SUPABASE_URL` and publishable key in
+Vercel. `NEXT_PUBLIC_*` values are baked into a build, so that needs a new production deployment. The two scripts
+in `supabase/migrate/` copy from a project that is still alive, so they only help if the copy is made before the
+source is deleted.
+
+With nothing to fall back on, keep a copy of what cannot be rebuilt from this repository. That is the leads and
+their notes: download them as CSV from the Supabase table editor now and then, or move the project to a plan
+with backups.
 
 ## Doing it again, or doing the content copy again
 
@@ -190,3 +193,6 @@ the other project is never changed; it only ever adds, so a lead or a note whose
 never overwritten (it is safe to run twice, and enquiries that arrived here since are safe); and it checks that
 what it stored equals what it read, and undoes the whole run with an error if not. Its report is counts and
 dates, never a name or a message.
+
+Both scripts read from a source project that has to be alive. The old Sydney project is deleted, so today they have
+nothing to read from; they stay as the record of how the move was done, and for the next one.
