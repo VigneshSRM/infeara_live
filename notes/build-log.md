@@ -740,3 +740,70 @@ an indexable build) pass. The 3 unit tests that already fail on `main` still fai
   the site, so nothing in the repository depends on it.
 - **Still the owner's:** the cookie-policy paragraph above; the choice between "after consent" and "for
   everyone".
+
+## 2026-11-29 — The past issues: three failing tests, and a live legal page that still named a mailbox
+
+"Fix the past issue" was taken to mean what earlier work had left behind: the three unit tests that already failed
+on `main` (PR #28 said they were left alone on purpose), and, found while looking into them, the live Privacy and
+Cookie policies, which the Mumbai note had recorded as waiting for the owner's agreement. All of it is on this
+branch; one part (the legal wording) is a change to the live database and is already applied.
+
+**The three failing tests, each for a different reason, all fixed. 374 of 374 unit tests now pass (365 of 368
+before).**
+- **The lead event (`tests/seo-audit-fixes.test.mjs`): the test was wrong, the code was right.** It looked for
+  `email|phone|name|message` between the `generate_lead` call and `setStatus("success")` and matched the "name" in
+  `window.location.pathname`. The event sends only `method: "contact_form"` and the page path, no query and nothing
+  the visitor typed. The test now pins that exact shape and checks the call against the field names it reads from
+  the form's own request body (so a field added later is covered), with the one `pathname` expression taken out
+  first. It is stricter than before, not looser: six ways of leaking a field, the query string or the page title
+  into the event were each made and each failed it.
+- **The generated migration (`tests/seo-audit-fixes.test.mjs`): the SQL on disk was stale.** PR #27 changed the
+  Managed IT answer to "Where is managed IT delivered from?" in `lib/content/copy-refresh.ts` (the hybrid-delivery
+  wording) and did not run the generator, which the README says to do. Regenerated with
+  `node scripts/generate-copy-refresh-migration.mjs` and `node scripts/make-apply-blobs.mjs`: one FAQ answer, 4
+  characters shorter, in `20261121120000_seo_audit_copy.sql` and in the paste-ready `07` script. Every guard in it
+  compares against the originally seeded value, which did not change, so on a database that already ran the older
+  script, or whose page was edited in the CMS, it matches nothing and changes nothing. The live Managed IT page
+  already had the new wording (read-only check on the live project), so there was nothing to apply there.
+- **The Organization data (`tests/seo-limits.test.mjs`): the test was stale.** It still expected the postal address
+  that PR #27 removed on purpose when the owner asked the site to say the company has no office; another test in
+  `seo-audit-fixes` already asserts the opposite. It now checks what the owner decided: the data says the work is
+  delivered from Chennai, India, names India as the area served, and contains no address of any kind, no mailbox
+  and no phone. Six ways of breaking that were each caught. (The `JobPosting` data for an on-site role names the
+  city and region, as noted in the Careers entry; that is a different structure and a different decision.)
+
+**The live Privacy and Cookie policies named `contact@infeara.com`.** The live project was built from older content,
+and nothing had ever updated those two documents, so three paragraphs told people to write to an address the site
+does not publish (and which the repository's own browser test says must not appear on those pages). The code
+already carried the corrected wording.
+- **What was applied, on the live project, on 29 November 2026 at 15:39 UTC:** three paragraphs set to exactly the
+  wording in `lib/content/legal.ts` (cookies section 6; privacy policy sections 1 and 8), by
+  `supabase/migrations/20261129160000_legal_contact_form.sql`. It is not the older
+  `20261106160000_route_contact_through_form.sql`, whose plain `replace()` would have left "can be sent to the
+  website contact form". Each statement is guarded by the old paragraph word for word, so a paragraph an editor had
+  changed would have been skipped.
+- **Rehearsed first, on the live rows, in a transaction that was rolled back:** the three paragraphs all matched
+  and changed; each then equalled the code's wording; every other column, the rest of the sections (checked by
+  putting the three old paragraphs back and comparing hashes) and the `terms` document were untouched; the audit
+  trigger wrote 3 rows; a second run matched none; and after the rollback the address was still there, so nothing
+  had persisted. (The first harness had a typing mistake and failed on its first statement, before any write.)
+- **Read back after applying:** the three paragraphs' hashes equal the hashes of the code's wording; no legal
+  document mentions an `@infeara.com` address; all three documents are still published; the audit log has the 3
+  rows, recorded as changes by the system. The "last updated" dates were left as they are: the code pairs the same
+  dates with this wording.
+- **Visible on the site within about five minutes**, because the legal pages refresh on a five-minute timer; no
+  deploy is needed for it.
+- **To undo it,** swap the two wordings in the migration's guards: each old sentence is in the file.
+- **One difference remains in those documents, left alone on purpose:** the privacy policy's "Children" paragraph
+  reads "contact us and we will delete it" where the code says "submit a request through the website contact form
+  and we will delete it". It names no address, so nothing is wrong with it; it is the owner's to align. Found by
+  comparing every paragraph, bullet, heading, title, intro and date of both documents with the code by length.
+
+**Not done, and why.** These were on the same list and are the owner's call, not repairs:
+- The services `it-infrastructure` and `outsourcing-remote-support` still carry their older name, tagline and
+  summary on the live site ("IT Outsourcing & Remote Support", where the menu and the code say "Remote IT
+  Services"). The search title of the second was set by hand. Changing a service's public name and an indexed page's
+  title is a decision, and `20261106120000_service_hierarchy.sql` must not be run as it is.
+- The industries' `sort_order` and a few summaries differ between the live site and the repository.
+- Older tables on the live project hold broader default privileges than their policies need (see the Mumbai note).
+- The cookie policy still names Google only; the paragraph for Vercel Web Analytics is in the entry above.

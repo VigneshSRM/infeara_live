@@ -149,9 +149,17 @@ It died with the project, and the Vercel variable that held it (`OLD_SUPABASE_SE
 The old project never received some of the later migrations, so what it served, and what the new project now
 serves, is older than the repository's seed:
 
-- **Privacy policy and Cookie policy** still say `contact@infeara.com`. The rest of the site publishes no
-  company address and routes enquiries through the form. `20261106160000_route_contact_through_form.sql` is a
-  plain `replace()` and is safe to run when the owner agrees.
+- **Privacy policy and Cookie policy** said `contact@infeara.com`, while the rest of the site publishes no
+  company address and routes enquiries through the form. **Fixed on 29 November 2026** with
+  `20261129160000_legal_contact_form.sql`: three paragraphs now read exactly as `lib/content/legal.ts` has them
+  ("submitted through the website contact form"). It was rehearsed on the live project in a transaction that was
+  rolled back, applied, and read back by hash; it touched nothing else in either document, and left the `terms`
+  document and the "last updated" dates alone. The earlier `20261106160000_route_contact_through_form.sql` was
+  not used, because a plain `replace()` would have left "can be sent to the website contact form". To undo it,
+  swap the two wordings in the migration's guards: each old sentence is in the file.
+  One more sentence in the privacy policy differs from the code and was left alone: the "Children" paragraph says
+  "contact us and we will delete it" where the code says "submit a request through the website contact form and we
+  will delete it". It names no address.
 - **`it-infrastructure` and `outsourcing-remote-support`** still carry the older name, tagline and summary
   ("IT Outsourcing & Remote Support"). **Do not run `20261106120000_service_hierarchy.sql` as it is:** it
   overwrites `seo_title` on `outsourcing-remote-support`, which was set by hand on the old project. Bring the
@@ -160,8 +168,8 @@ serves, is older than the repository's seed:
   summaries and search descriptions on the services differ too, as does `application-development.published_at`.
 
 None of this changed at the switch: copying exactly was the point. The SEO work in PR #27 later aligned the
-FAQs and the Chennai managed-IT article in the live CMS with the repository. The three points above were still
-true when checked again on 29 November.
+FAQs and the Chennai managed-IT article in the live CMS with the repository. The two points that remain (the
+services' older wording, and the industries) were still true when checked again on 29 November.
 
 ## No way back to the old project
 

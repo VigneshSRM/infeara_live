@@ -780,7 +780,8 @@ CMS first if anyone has edited those pages there.
 | :--- | :--- |
 | `20261106120000_service_hierarchy.sql` | Rewrites the wording of IT Infrastructure and Remote IT Services. |
 | `20261106150000_split_automation_application_services.sql` | Replaces the old combined Automation & Custom Software service with AI Automations and Application Development. Included in `04`. |
-| `20261106160000_route_contact_through_form.sql` | Replaces the published email address in the legal documents with "the website contact form". |
+| `20261106160000_route_contact_through_form.sql` | Replaces the published email address in the legal documents with "the website contact form", wherever it appears. Never run in production: it would leave sentences such as "can be sent to the website contact form". Replaced by the next row. |
+| `20261129160000_legal_contact_form.sql` | Sets three paragraphs of the Privacy Policy and the Cookie Policy to the wording in `lib/content/legal.ts` (the contact form instead of an email address), only where they still hold the old wording, so an edit made in the CMS is never overwritten. Run on the live project on 29 November 2026. One statement, so it can be pasted into the dashboard SQL editor as it is. |
 | `20261107120000_cybersecurity_service_hub.sql` | Rewrites the wording of the Cybersecurity page. |
 | `20261110090000_publish_core_services.sql` | Publishes AI Automations and Application Development if they exist as drafts, and checks they are visible. Included in `04`. |
 
