@@ -819,3 +819,12 @@ test("the second service content migration is reproducible and guarded against a
   const disk = text(SERVICE_REFRESH_MIGRATION);
   assert.equal(disk, sql, "the committed migration must match the generator");
 });
+
+
+test("the service page apply file wraps the exact generated migration as one SQL statement", () => {
+  const migration = text(SERVICE_REFRESH_MIGRATION);
+  const apply = text("supabase/apply/08-service-page-content-refresh.sql");
+  const encoded = Buffer.from(migration, "utf8").toString("base64");
+  assert.ok(apply.includes(`decode('${encoded}', 'base64')`));
+  assert.match(apply, /^do \\$\\$[\\s\\S]*end \\$\\$;\\s*$/);
+});
