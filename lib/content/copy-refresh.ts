@@ -49,6 +49,10 @@ export type RefreshedPage = {
   seoTitle: string;
   /** Present only on the four pages whose text was expanded. */
   body?: RefreshedBody;
+  summary?: string;
+  intro?: string;
+  seoDescription?: string;
+  extraFaqs?: { question: string; answer: string }[];
 };
 
 const managedIt: RefreshedBody = {
@@ -510,7 +514,7 @@ export function refreshFaqGroups(
 /** The seeded services with later SEO and delivery copy applied. Seed files stay unchanged. */
 export function refreshServices<T extends PageShape & { slug: string }>(list: readonly T[]): T[] {
   return list.map((item) => {
-    const copy = refreshed(item, pageFor("service", item.slug));
+    const copy = withServicePageContent(refreshed(item, pageFor("service", item.slug)), "service", item.slug);
     if (item.slug !== "outsourcing-remote-support") return copy;
     return {
       ...copy,
@@ -529,7 +533,7 @@ export function refreshServices<T extends PageShape & { slug: string }>(list: re
 export function refreshSubservices<T extends PageShape & { parentSlug: string; slug: string }>(
   list: readonly T[],
 ): T[] {
-  return list.map((item) => refreshed(item, pageFor("subservice", `${item.parentSlug}/${item.slug}`)));
+  return list.map((item) => withServicePageContent(refreshed(item, pageFor("subservice", `${item.parentSlug}/${item.slug}`)), "subservice", `${item.parentSlug}/${item.slug}`));
 }
 
 /** The seeded blog posts with later factual copy applied, without mutating the seed array. */
@@ -840,3 +844,36 @@ export const servicePageContentRefresh: ServicePageContentRefresh[] = [
     ]
   }
 ];
+
+
+/** Apply the second editorial pass to the matching code fallback without changing seed records. */
+function withServicePageContent<T extends {
+  summary: string;
+  intro: string;
+  faqs: { question: string; answer: string }[];
+  seo: { title: string; description: string };
+}>(item: T, kind: "service" | "subservice", key: string): T {
+  const page = servicePageContentRefresh.find((entry) => entry.kind === kind && entry.page === key);
+  if (!page) return item;
+  return {
+    ...item,
+    summary: page.summary,
+    intro: page.intro,
+    seo: { ...item.seo, description: page.seoDescription },
+    faqs: [...item.faqs, ...page.extraFaqs],
+  };
+}
+
+const contentRefreshByPage = new Map(
+  servicePageContentRefresh.map((page) => [`${page.kind}:${page.page}`, page]),
+);
+for (const page of refreshedPages) {
+  if (page.kind === "blog") continue;
+  const content = contentRefreshByPage.get(`${page.kind}:${page.page}`);
+  if (content) Object.assign(page, {
+    summary: content.summary,
+    intro: content.intro,
+    seoDescription: content.seoDescription,
+    extraFaqs: content.extraFaqs,
+  });
+}
