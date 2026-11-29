@@ -5,13 +5,13 @@ The post is `/blogs/top-10-managed-it-services-companies-in-chennai` (code: `lat
 note is the evidence trail: which pages were read, on which day, and who was considered and left
 out. `tests/blog-directory.test.mjs` fails if a listed company's website is missing from here.
 
-**Checked on 11 November 2026.** Everything below is read from the company's own website unless
+**Third-party company-source check: 11 November 2026. Infeara operating-base and hybrid-service confirmation: 29 November 2026.** Everything below is read from the company's own website unless
 a line says otherwise. Directory and ranking sites (IndiaMART, GoodFirms, RevenueBase, listicles on
 news sites) were used only to find names to look at. No sentence in the post is taken from one.
 
 ## The criteria (as published in the post)
 
-1. **Chennai headquarters.** The company, or its owner in a public announcement, gives Chennai as its head office.
+1. **Chennai headquarters or operating base.** The company identifies Chennai as its head office or operating base; a staffed support or delivery centre alone does not qualify. A virtual service-area business may have no public office address.
 2. **Managed IT as a service line.** Its website describes ongoing operation or support of a customer's IT (monitoring, a service desk, network or security operations, managed cloud). Selling products or writing software on its own does not count.
 3. **Business customers.** It serves organisations, not households.
 4. **Details you can check.** Its website says what it does and where it is.
@@ -26,7 +26,7 @@ Not used: revenue, staff numbers, awards, reviews, advertising. No company paid 
 | Accel IT Services (Accel Limited) | accelits.com | Home page | "headquartered in Chennai with Pan-India presence"; "three decades of experience in IT infrastructure managed services"; the four service groups and the managed services list (data centre, cloud, print, security, network). |
 | Fourth Dimension Technologies (FourD) | fourdtech.com | Home page; `/about-fourd/`; `/contact-us/`. Also CEI's announcement of the acquisition (Business Wire, 18 April 2024). | Services (Managed IT, cloud, managed security, design and integration, non-profit offer); "36 years"; "a CEI company"; offices in Chennai (Saidapet), Coimbatore and Campbell, California. **Its own site lists offices but does not use the word "headquarters"; CEI's announcement says "headquartered in Chennai, India".** The post says exactly that, and criterion 1 allows an owner's announcement for this reason. |
 | Futurenet Technologies (India) | futurenet.in | `/contact-us.php` ("Headquarters: Chennai"); `/about-us.php`. Activity check: an interview with its managing director in VARINDIA, 4 February 2026. | Headquarters (Maduravoyal) and other offices; 24x7x365 support through remote infrastructure management "in a Managed Services Model"; the list of services. The site's footer still reads 2018, so its claims were kept to what it says today and worded as "says". |
-| Infeara Technologies | infeara.com | This repository: `app/about`, `app/careers`, `lib/content/faqs.ts`, `lib/content/services.ts`, the navigation. | "small, technical company in Chennai"; "Managed IT is our primary practice"; remote by default with onsite where needed; "an assessment of the existing estate" first. Infeara's FAQ says it does not display certifications that are not current and verifiable, so the entry makes none. |
+| Infeara Technologies | infeara.com | This repository: `app/about`, `app/careers`, `lib/content/site.ts`; live CMS: the published General and Services & support FAQ groups, plus the Managed IT service record. | "small, technical virtual company operating from Chennai, with no public office address"; "Managed IT is our primary practice"; hybrid delivery combining remote management with onsite service when required; "an assessment of the existing estate" first. Infeara's FAQ says it does not display certifications that are not current and verifiable, so the entry makes none. |
 | Inspirisys Solutions | inspirisys.com | `/contact-us`; `/practices/infrastructure`; home page. | Corporate office (Kilpauk, Chennai) and regional offices; the infrastructure practice, including data centre managed services and the "Managed IT Service Provider - MSP" offer; the other practices. |
 | Mentor Infocomm India | mentorinfocomm.com | Home page; `/managed-it-services`. | "headquartered in Chennai", "Since 2012", the sectors served; the managed IT service list; products and solutions. Head office address (Greams Road, Thousand Lights) is in the page footer. |
 | MSP Info Services | mspinfoservices.in | Home page. | "Headquartered in Chennai with a branch office in Bangalore"; "Since 2020"; the managed services list and the capability groups; Velachery address. |

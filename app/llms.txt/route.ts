@@ -45,7 +45,7 @@ export async function GET() {
     name: company.name,
     summary: company.description,
     details: [
-      `${company.name} is based in ${company.city}, ${company.region}, ${company.country}. Delivery is remote by default, with onsite attendance arranged where physical access is required. Hours: ${company.hours}.`,
+      `${company.name} operates from ${company.city}, ${company.region}, ${company.country}. Service delivery is hybrid: remote monitoring and administration are combined with onsite service when a task or project requires physical access. Client discussions are arranged online or at the client premises. Infeara has no public office address. Hours: ${company.hours}.`,
       `Enquiries go through the contact form at ${absolute("/contact")}. Response targets are agreed in a written service schedule for each client; the support model is explained at ${absolute("/sla")}.`,
     ],
     sections: [

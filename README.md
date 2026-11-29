@@ -90,9 +90,10 @@ skipped, never overwritten) and undoes the whole run if what it stored differs f
 
 ## What the site says about where Infeara is
 
-**Infeara has no physical office, and the site says so.** The owner asked for that to be told plainly to
-customers (27 November 2026): a virtual company, work built around travel, and discussions with clients at
-their site or online.
+**Infeara has no public physical office address.** The owner confirmed the service model on 29 November
+2026: hybrid delivery, combining remote management with onsite service when a task or project requires
+physical access. Client discussions are arranged online or at the client's premises. Chennai is the
+operating base, not a customer-facing office.
 
 - The **About** page has a section for it ("How we are set up"), repeats it in "Where we work" (`Office:
   None`) and in "What we do not claim". Its search description says it too.
@@ -103,10 +104,13 @@ their site or online.
   "Infeara is headquartered". Words about a *client's* offices or headquarters, or about other companies, are
   fine.
 - The home city, Chennai, is still named as the base. It is a city, not an office.
-- **Not yet changed, because it lives in the database and needs the owner's word:** the FAQ answers "Where is
-  Infeara based?" and "Do you provide on-site support?", and some service-page copy, still say delivery is
-  "remote by default". The owner described the work as travel-based, so those lines may need to change; the
-  route is a refresh script like `supabase/apply/07-seo-audit-copy.sql` (see `lib/content/copy-refresh.ts`).
+- **CMS is the live source of truth.** The `infeara-mumbai` Supabase project in Mumbai
+  (`ap-south-1`), under the Alpha organisation, holds the published page content. The hybrid delivery
+  statements were updated in the relevant published CMS FAQs, service FAQs and Chennai managed-IT blog
+  sections on 29 November 2026. The code fallback is aligned in `lib/content/copy-refresh.ts` and
+  `lib/content/index.ts`; do not edit already-applied seed files to change live copy. The Chennai
+  comparison article now distinguishes a headquarters from a company-stated operating base and
+  explicitly notes that Infeara has no public office address.
 
 ## Structure
 
