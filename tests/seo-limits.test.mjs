@@ -127,17 +127,12 @@ test("the launch gate still closes robots.txt, the sitemap and every page", () =
   assert.ok(read("lib/site.ts").includes("export const SITE_INDEXABLE = isIndexable({"));
 });
 
-test("the Organization data says where the company is and publishes no mailbox or phone", () => {
+test("the Organization data identifies the service area without inventing a public office address", () => {
   const jsonLd = read("components/seo/JsonLd.tsx");
   const organization = jsonLd.slice(jsonLd.indexOf("export const organizationSchema"), jsonLd.indexOf("export const websiteSchema"));
-  for (const line of [
-    '"@type": "PostalAddress"',
-    'addressLocality: "Chennai"',
-    'addressRegion: "Tamil Nadu"',
-    'addressCountry: "IN"',
-  ]) {
-    assert.ok(organization.includes(line), `the Organization data is missing ${line}`);
-  }
+  assert.ok(organization.includes('"@type": "Organization"'));
+  assert.ok(organization.includes('areaServed: { "@type": "Country", name: "India" }'));
+  assert.doesNotMatch(organization, /PostalAddress|addressLocality|streetAddress|addressRegion/);
   // The site publishes no company mailbox or phone number (see the HTTP smoke test), so its data must not either.
   assert.doesNotMatch(organization, /\b(email|telephone|contactPoint)\b/);
 });
