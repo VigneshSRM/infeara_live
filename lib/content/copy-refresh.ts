@@ -768,7 +768,7 @@ export const servicePageContentRefresh: ServicePageContentRefresh[] = [
     seoDescription: "Mobile app development for iOS and Android with secure APIs, device testing, release planning and ongoing support options.",
     extraFaqs: [
       { question: "Can the mobile application support offline work?", answer: "Offline capability can be designed for workflows where local data storage and later synchronisation are appropriate. The scope must define which data is cached, how it is encrypted, how conflicts are resolved and what happens when a user loses access. Not every transaction is safe to complete offline, so this is decided per workflow." },
-      { question: "Does mobile app development include app-store submission?", answer: "Release preparation can include application packaging, signing, store metadata and submission support when the client provides the required developer accounts and approvals. App-store acceptance is controlled by Apple or Google and cannot be guaranteed. Account ownership and ongoing release permissions should remain clear at handover." }
+      { question: "Does mobile app development include app-store submission?", answer: "Release preparation can include application packaging, signing, store metadata and submission support when the client provides the required developer accounts and approvals. App-store acceptance is decided by Apple or Google and remains outside the development team's control. Account ownership and ongoing release permissions should remain clear at handover." }
     ]
   },
   { kind: "subservice", page: "cloud-datacenter/cloud-ai-data-services",
