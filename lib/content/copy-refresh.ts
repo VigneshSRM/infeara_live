@@ -470,6 +470,7 @@ export const refreshedPages: readonly RefreshedPage[] = [
 // ── Applying the refresh to the seeded lists (the code fallback) ────────────
 
 type PageShape = {
+  summary: string;
   intro: string;
   deliverables: { title: string; body: string }[];
   outcomes: string[];
