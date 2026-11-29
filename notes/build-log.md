@@ -678,3 +678,65 @@ database by the rehearsals and again after applying (the counts above).
   email to staff when an application arrives (Leads is where they are read).
 - **Still the owner's:** publish the first role from `/admin/careers`. Until then `/careers/opportunities` keeps
   its honest "no open roles" page.
+
+## 2026-11-29 — Vercel Web Analytics, loaded only after "Allow analytics"
+
+The owner asked for `npm i @vercel/analytics` and `import { Analytics } from "@vercel/analytics/next"`. Web
+Analytics was already switched on in the Vercel project (28 November, about 23:01 UTC). This adds the package
+(`@vercel/analytics` 2.0.1, a normal dependency, lockfile updated) and loads it the way the site already loads its
+other analytics.
+
+- **The decision, and the alternative.** The banner promises "Nothing is loaded before you choose" and the privacy
+  policy says "Analytics is disabled until you choose to allow it". Vercel describes its product as working without
+  third-party cookies, but the page still sends a record of the visit to a third party, so loading it for everyone
+  would make those two sentences untrue. It therefore loads **only after "Allow analytics"**, the choice that
+  already gates Google Analytics. The cost is that visitors who ignore or refuse the banner are not counted, as
+  with Google Analytics today. **To load it for everyone instead** is a policy change, not a code tweak: drop the
+  `granted` test in the component, change the banner sentence, the privacy policy's sentence and the cookie
+  policy, and the tests that pin them. It is the owner's call; nothing was done towards it.
+- **Where.** `components/analytics/VercelAnalytics.tsx`, rendered in `app/layout.tsx` after the banner and the
+  Google component. It is a separate component because the Google one is already called `Analytics`, and it is the
+  only file that imports the package (a test pins that). The package's own component is the App Router one
+  (`@vercel/analytics/next`), which counts every client-side navigation as well as the first load.
+- **A second lock, `lib/analytics/vercel-events.ts`.** The package calls a `beforeSend` hook before it sends
+  anything. The hook refuses everything unless the stored choice is `granted` (a script cannot be unloaded, so a
+  choice withdrawn while a page is open must still stop it), drops any address under `/admin`, and cuts the page
+  address to the page itself plus the five `utm_` campaign tags: no hash and no other query. The query matters
+  because the contact and application forms are sent by script; one submitted before the page has finished
+  loading falls back to the browser's plain GET and puts the visitor's name, email and message in the address.
+  Vercel's own page says to remove personal data from addresses this way.
+- **Found in review, fixed before it shipped.** The layout renders the component on every route, so on `/admin` the
+  script would have loaded for a staff member who had earlier allowed analytics on the public site, even though
+  the hook then dropped the events. The CMS is meant to load no analytics (the Google component already skips it),
+  so the component now renders nothing under `/admin`. Confirmed in a browser that removing that guard makes the
+  script load on `/admin/login`.
+- **Wording.** The banner now says "Google Analytics and Vercel Web Analytics", and the cookie-preferences box
+  names both. README has a section on it. Vercel's page says "without using any third-party cookies"; the README
+  quotes that and a test fails if it is changed to a stronger claim.
+- **Not done: the cookie policy document.** It is held in the database and still names Google only. The
+  wording is the owner's to approve, so it was not changed. Suggested paragraph for the "Analytics cookies"
+  section, in the CMS under Legal documents: "If you choose Allow analytics, we also use Vercel Web Analytics,
+  provided by Vercel Inc. Vercel states that it works without third-party cookies: a visitor is identified by a
+  hash created from the request, and a visitor session is discarded after 24 hours. It records the page you view,
+  where you came from, your approximate location (country, region and city) and your device type, operating
+  system and browser. The page address is recorded without anything after a # and without search or form values,
+  apart from campaign tags such as utm_source. Data may be processed outside India. Withdrawing your choice stops
+  it loading on your next page view."
+
+**How it was checked.** `npx tsc --noEmit` and `npm run build` are clean. `tests/vercel-analytics.test.mjs` has 12
+tests; 26 deliberate breakages (the consent test, the admin guard, the hook, the query and hash cut, the order in
+the layout, a second import of the package, the wording, the dependency and the README claims) were each caught.
+In a real browser against a production build, with a stand-in for Vercel's script (the real one exists only on
+Vercel) that applies `beforeSend` as documented: nothing loads before a choice or after "Essential only" (no script
+tag, no queue, no request); after "Allow analytics" one script tag loads, the page where the choice was made and
+each navigation are counted, and an address carrying a typed-in form, a hash and a campaign leaves as the page
+plus the campaign only; the CMS gets no script; a withdrawn choice refuses every event, and the same calls are
+recorded again once the choice is restored. The public browser suite (84 tests, in the repository's own
+no-database setup), the admin suite (22 pass, 6 skip for lack of credentials) and the HTTP smoke tests (28 of 28 on
+an indexable build) pass. The 3 unit tests that already fail on `main` still fail the same way.
+- **Not verified, and cannot be here:** that Vercel's real script receives the events and the dashboard shows them.
+  After the deploy: open the site in a private window, press **Allow analytics**, visit two pages, and look in the
+  Vercel project's **Analytics** tab (it can take a few minutes). Vercel sets the script's address when it builds
+  the site, so nothing in the repository depends on it.
+- **Still the owner's:** the cookie-policy paragraph above; the choice between "after consent" and "for
+  everyone".

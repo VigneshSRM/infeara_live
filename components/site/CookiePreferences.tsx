@@ -33,7 +33,7 @@ export function CookiePreferences() {
       </p>
       <p className="mt-2 text-[0.85rem] leading-relaxed text-charcoal/70">
         {decision === "granted"
-          ? "Google Analytics is loaded on page views. You can withdraw this at any time."
+          ? "Google Analytics and Vercel Web Analytics are loaded on page views. You can withdraw this at any time."
           : decision === "essential"
             ? "Analytics is not loaded. Only your consent choice is stored locally."
             : "Analytics is not loaded until you choose. The banner will ask on your next visit."}

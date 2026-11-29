@@ -74,7 +74,7 @@ cannot change a project's Function Region, and a file in git is reviewed and sur
   uploaded files), what the owner still has to do, and why there is no way back. The old Sydney project was only
   ever read from, and the owner deleted it on 28 November 2026 once everything had been copied and checked. A
   request is now served and queried inside India. Pages are still cached on Vercel's edge near each visitor and
-  analytics is Google's, so no page may claim that *all* data stays in India.
+  analytics is run by Google and by Vercel, so no page may claim that *all* data stays in India.
 - **`SUPABASE_SERVICE_ROLE_KEY` is not set in production yet.** The new project's secret key (named
   `vercel_production` in its API Keys) has to be added by the owner, as a Sensitive variable, then redeployed.
   Until then *Create account* and *Send invitation* in `/admin/users` say the key is missing; nothing else is
@@ -565,6 +565,39 @@ Check that tracking works with a private window: open the public site, press **A
 analytics**, and look for yourself in Google Analytics under **Reports › Realtime**. The
 measurement ID is read at build time and only in the Vercel environments it is added to
 (Production, in this project), so preview deployments do not track.
+
+### Vercel Web Analytics
+
+A second, simpler count of visits, read in the **Vercel dashboard** (the project's **Analytics** tab), not in
+this CMS. It is switched on in the Vercel project, and the site loads its script with the `@vercel/analytics`
+package. It needs no environment variable.
+
+- **Only after consent.** `components/analytics/VercelAnalytics.tsx` renders the package's component only once
+  the visitor has pressed **Allow analytics**, the same choice that gates Google Analytics. Before that nothing
+  is rendered and nothing is fetched, so the banner's "Nothing is loaded before you choose" stays true.
+  Pressing **Essential only** keeps it off. If the choice is withdrawn while a page is open, the script
+  (which cannot be unloaded) is refused every event until the next page load. Under `/admin` it is not
+  rendered at all, even for a staff member who allowed analytics on the public site.
+- **What Vercel says it collects.** From [Vercel's privacy page](https://vercel.com/docs/analytics/privacy-policy):
+  it works "without using any third-party cookies", visitors are identified by a hash created from the
+  incoming request, and a visitor session is discarded after 24 hours. A data point may hold the time, the
+  page address and its route pattern, the referrer, filtered query parameters, the visitor's approximate
+  location (country, region, city), the device's operating system, browser and type, and the script version.
+  Vercel also tells customers to remove personal data from page addresses themselves, which is what the next
+  point does.
+- **What leaves the browser.** `lib/analytics/vercel-events.ts` decides, before each event is sent: never the
+  CMS (any address under `/admin`), and the page address without its hash and with only the `utm_` campaign
+  tags from its query. The query is cut because a form sent by the browser itself, before the page has
+  finished loading, puts what the visitor typed in the address.
+- **Where it works.** Only on a Vercel deployment. Vercel gives the package the script's and intake
+  addresses when it builds the site, so they are not fixed paths. Locally, and on a plain `next start`, there
+  is nothing to load and nothing is counted; the package only logs a message in the browser console. In
+  `next dev` it runs in its development mode, which logs events to the console and sends nothing.
+- **Not the same numbers as Google Analytics.** Each counts only the visitors who allowed analytics, and they
+  count differently, so do not expect them to match.
+- **The policies.** The banner and the cookie-preferences box name both tools. The cookie policy document in
+  the CMS (`/admin/legal`) still names Google only: add the paragraph given in `notes/build-log.md`
+  (29 November 2026, Vercel Web Analytics) to its "Analytics cookies" section.
 
 ### Internal notes on leads
 
