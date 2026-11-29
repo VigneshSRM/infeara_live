@@ -73,6 +73,11 @@ const targets = [
     "supabase/apply/08-careers.sql",
     "open roles, managed under Careers in the admin",
   ],
+  [
+    ["supabase/migrations/20261129210000_service_page_content_refresh.sql"],
+    "supabase/apply/08-service-page-content-refresh.sql",
+    "service-page editorial refresh: 24 service and focused-service pages",
+  ],
 ];
 
 // Whole-line `begin;` / `commit;` only. tests/core-services.test.mjs applies the same rule.

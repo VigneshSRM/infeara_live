@@ -8,6 +8,7 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { subservicePath, type SubService } from "@/lib/content/subservice-model";
 import { SITE_URL } from "@/lib/site";
+import { serviceArea } from "@/lib/seo/service-area";
 
 export function CybersecuritySubservicePage({ service }: { service: SubService }) {
   const path = subservicePath(service.parentSlug, service.slug);
@@ -24,7 +25,7 @@ export function CybersecuritySubservicePage({ service }: { service: SubService }
     description: service.seo.description,
     url: `${SITE_URL}${path}`,
     provider: { "@type": "Organization", name: "Infeara Technologies", url: SITE_URL },
-    areaServed: { "@type": "Country", name: "India" },
+    areaServed: serviceArea,
     isPartOf: { "@type": "Service", name: "Cybersecurity", url: `${SITE_URL}/services/cybersecurity` },
   };
 

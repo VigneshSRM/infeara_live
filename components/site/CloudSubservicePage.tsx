@@ -10,6 +10,7 @@ import { SubserviceCard } from "@/components/site/SubserviceCard";
 import { SubserviceDiagram } from "@/components/site/SubserviceDiagram";
 import { subservicePath, type SubService } from "@/lib/content/subservice-model";
 import { SITE_URL } from "@/lib/site";
+import { serviceArea } from "@/lib/seo/service-area";
 
 /** `related` is a short row of the other published sub-services under Cloud & Datacenter. */
 export function CloudSubservicePage({ service, related }: { service: SubService; related: SubService[] }) {
@@ -27,7 +28,7 @@ export function CloudSubservicePage({ service, related }: { service: SubService;
     description: service.seo.description,
     url: `${SITE_URL}${path}`,
     provider: { "@type": "Organization", name: "Infeara Technologies", url: SITE_URL },
-    areaServed: { "@type": "Country", name: "India" },
+    areaServed: serviceArea,
     isPartOf: { "@type": "Service", name: "Cloud & Datacenter", url: `${SITE_URL}/services/cloud-datacenter` },
   };
 

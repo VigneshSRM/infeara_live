@@ -9,6 +9,7 @@ import { SectionHeading } from "@/components/site/SectionHeading";
 import { SubserviceDiagram } from "@/components/site/SubserviceDiagram";
 import { parentBySlug, subservicePath, type SubService } from "@/lib/content/subservice-model";
 import { SITE_URL } from "@/lib/site";
+import { serviceArea } from "@/lib/seo/service-area";
 
 /** AI Automations and Application Development share this page. `related` is the rest of the group. */
 export function ProductSubservicePage({ service, related }: { service: SubService; related: SubService[] }) {
@@ -24,7 +25,7 @@ export function ProductSubservicePage({ service, related }: { service: SubServic
     description: service.seo.description,
     url: `${SITE_URL}${path}`,
     provider: { "@type": "Organization", name: "Infeara Technologies", url: SITE_URL },
-    areaServed: { "@type": "Country", name: "India" },
+    areaServed: serviceArea,
     isPartOf: { "@type": "Service", name: parentName, url: `${SITE_URL}${parentHref}` },
   };
 

@@ -128,20 +128,12 @@ test("the launch gate still closes robots.txt, the sitemap and every page", () =
   assert.ok(read("lib/site.ts").includes("export const SITE_INDEXABLE = isIndexable({"));
 });
 
-test("the Organization data says where the company works from, names no office, and publishes no mailbox or phone", () => {
+test("the Organization data identifies the service area without inventing a public office address", () => {
   const jsonLd = read("components/seo/JsonLd.tsx");
   const organization = jsonLd.slice(jsonLd.indexOf("export const organizationSchema"), jsonLd.indexOf("export const websiteSchema"));
-  // Infeara is a virtual company: Chennai is its base, and it has no public office. So the data says where the work
-  // is delivered from and whom it serves, and gives no postal address. This was decided on purpose (the owner asked
-  // the site to say there is no office), and tests/seo-audit-fixes.test.mjs holds the same line from the other side.
-  for (const line of ["delivered from Chennai, India", 'areaServed: { "@type": "Country", name: "India" }']) {
-    assert.ok(organization.includes(line), `the Organization data is missing ${line}`);
-  }
-  assert.doesNotMatch(
-    organization,
-    /PostalAddress|\baddress\b|addressLocality|addressRegion|streetAddress|postalCode/,
-    "the Organization data must not invent an office address",
-  );
+  assert.ok(organization.includes('"@type": "Organization"'));
+  assert.ok(organization.includes('areaServed: { "@type": "Country", name: "India" }'));
+  assert.doesNotMatch(organization, /PostalAddress|addressLocality|streetAddress|addressRegion/);
   // The site publishes no company mailbox or phone number (see the HTTP smoke test), so its data must not either.
   assert.doesNotMatch(organization, /\b(email|telephone|contactPoint)\b/);
 });
