@@ -14,6 +14,7 @@ import { infrastructureSubserviceSlugs } from "@/lib/content/service-taxonomy";
 import type { Service } from "@/lib/content/types";
 import { pageMetadata } from "@/lib/metadata";
 import { SITE_URL } from "@/lib/site";
+import { serviceArea } from "@/lib/seo/service-area";
 
 export const revalidate = 300;
 
@@ -50,7 +51,7 @@ export default async function ItInfrastructureCorePage() {
     description: service.seo.description,
     url: `${SITE_URL}/services/${service.slug}`,
     provider: { "@type": "Organization", name: "Infeara Technologies", url: SITE_URL },
-    areaServed: { "@type": "Country", name: "India" },
+    areaServed: serviceArea,
   };
 
   return (
