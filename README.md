@@ -69,19 +69,24 @@ cannot change a project's Function Region, and a file in git is reviewed and sur
 - **The database is in Mumbai too.** Since 28 November 2026 the site reads and writes a Supabase project in
   `ap-south-1` (South Asia, Mumbai). Until then it was a project in Sydney (`ap-southeast-2`). Supabase cannot
   change a project's region, so this was a move to a new project: `notes/supabase-mumbai-migration.md` records
-  what was copied, what was not (leads, other staff accounts, drafts and uploaded files stayed in the old
-  Sydney project, which was not touched), what the owner still has to do, and how to go back. A request is now
-  served and queried inside India. Pages are still cached on Vercel's edge near each visitor and analytics is
+  what was copied (the public content, then on the same day the four leads and the two notes on them), what
+  was not (the old audit log, which only holds history, and the old owner account; there were no drafts and no
+  uploaded files), what the owner still has to do, and how to go back. The old Sydney project was only ever
+  read from and still holds the originals. A request is now served and queried inside India. Pages are still cached on Vercel's edge near each visitor and analytics is
   Google's, so no page may claim that *all* data stays in India.
 - **`SUPABASE_SERVICE_ROLE_KEY` is not set in production yet.** The new project's secret key (named
   `vercel_production` in its API Keys) has to be added by the owner, as a Sensitive variable, then redeployed.
   Until then *Create account* and *Send invitation* in `/admin/users` say the key is missing; nothing else is
-  affected. The old project's key is kept in Vercel as `OLD_SUPABASE_SERVICE_ROLE_KEY`.
+  affected. The old project's key is kept in Vercel as `OLD_SUPABASE_SERVICE_ROLE_KEY`; it was shown in a
+  working session's logs when the leads were copied, so revoke it in the old project and delete the variable
+  (the note says how).
 
 `notes/hosting-region.md` has the evidence, how to check the live region after a deployment (`regions` in the
 deployment record, and the second part of the `X-Vercel-Id` header), and how to check the database's region.
 `supabase/migrate/01-copy-live-content.sql` is the script that copied the public content across; it refuses to
-run on a project that already has staff accounts or leads.
+run on a project that already has staff accounts or leads. `supabase/migrate/02-copy-leads.sql` copied the
+leads and their notes: it only reads from the other project, only adds here (an id that already exists is
+skipped, never overwritten) and undoes the whole run if what it stored differs from what it read.
 
 ## What the site says about where Infeara is
 

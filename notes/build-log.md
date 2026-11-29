@@ -545,3 +545,49 @@ go back.
   breakages each failed it. `tests/hosting-region.test.mjs` now expects Mumbai for the database, and still
   refuses a claim that all data stays in India: pages are cached around the world and analytics is Google's.
 - 303 unit tests.
+
+## 2026-11-28 — The old leads copied to Mumbai
+
+After the database moved, the owner said the old leads must come across too. The four leads and the two notes on
+them were still in the old Sydney project, because they are not public and the first copy only took what a visitor
+can see. `supabase/migrate/02-copy-leads.sql` copied them at 21:31 UTC. `notes/supabase-mumbai-migration.md`
+has the record.
+
+- **What came across.** Four leads (two `contacted`, two `new`, received 6 to 23 November) and two notes, with
+  their ids and dates, so each lead keeps its place and its notes. A note keeps its author's name and email as
+  text. Who last edited a lead, and which account wrote a note, is kept for the one person who has an account on
+  both projects (the owner, matched by email) and left empty for the rest. It is a copy: the originals are still
+  in the old project. The new audit log got one `import` line and no per-lead lines.
+- **How the old key was used.** The old project's secret key was read from the Vercel variable that holds it
+  (`OLD_SUPABASE_SERVICE_ROLE_KEY`) with the owner's go-ahead, and used only inside a request from one database to
+  the other. It therefore appears in the working session's logs, and it has to be revoked in the old project; the
+  note says how. It is in no file in the repository, and `tests/database-move.test.mjs` fails if one appears.
+- **A correction.** The hand-over message for the database move listed drafts and uploaded files as "not moved".
+  Counting them, with the old key and counts only, showed there are none: every content table over there has
+  exactly the rows that were copied, and the media table and both storage buckets are empty. What is left behind
+  is the old audit log (47 lines, 11 about the leads), which only holds history.
+- **The script reads first and writes after, only reads from the other project, only adds here, and checks
+  itself.** A lead or a note whose id already exists here is skipped, never overwritten, so enquiries that came in
+  after the switch are safe, and so is anything staff do with a copied lead before a second run. It compares what
+  it stored with what it read, every column of every row, and undoes the whole run with an error if they differ.
+  Its report is counts and dates, never a name or a message.
+- **Rehearsed before it touched live data.** On a throwaway Postgres built from this repository's migrations
+  (PGlite, with a stub in place of the `http` extension), using awkward data: quotes, new lines, a pipe, a
+  backslash, a tab, emoji, Tamil text, empty strings, nulls, mixed-case email addresses. The copy matched
+  column for column, a second run added nothing, and an edit made in between survived. Paging, a legacy key, a
+  table with different columns and an empty source worked, and fourteen refusals and failures each left the
+  database exactly as it was, triggers back on. The first rehearsal run found nothing wrong with the script: it
+  stopped because the harness had replaced only one of the two placeholders, and the script's own guard refused
+  to run, which is what it is for. The harness is not kept in the repository.
+- **Checked on the live project afterwards.** The public key reads 0 rows from `leads`, `lead_notes`,
+  `audit_log` and `profiles`. That question had been asked before, but of empty tables, where the answer proved
+  nothing. The owner's account sees 4 leads, 2 notes and 30 audit lines. The original dates are intact. No note
+  is without its lead, no trigger is left off, the `http` extension is gone and every table has row-level security.
+- **Guards.** `tests/database-move.test.mjs` now also checks the leads script: placeholders and no key, GET
+  only, no delete, no overwrite, the check and the triggers restored, no notices. Eight deliberate breakages
+  (a key, a delete, "overwrite", a POST, the trigger restore removed, the revoke instruction removed, the old
+  key pasted into the note, a third file) each failed it.
+- 304 unit tests.
+- **Still the owner's:** revoke the old secret key and delete `OLD_SUPABASE_SERVICE_ROLE_KEY`; add the new
+  project's `vercel_production` key to Vercel as `SUPABASE_SERVICE_ROLE_KEY`, then disable the legacy keys; set up
+  email.
