@@ -742,3 +742,24 @@ test("the title budget is unchanged: 60 characters with the site name, 50 for th
   assert.equal(limits.TITLE_ROOM, 50);
   assert.equal(limits.SITE_TITLE_SUFFIX, " — Infeara");
 });
+
+
+test("every core and focused service schema declares the verified Chennai-to-India service area", () => {
+  const area = text("lib/seo/service-area.ts");
+  assert.match(area, /"@type": "City", name: "Chennai"/);
+  assert.match(area, /"@type": "AdministrativeArea", name: "Tamil Nadu"/);
+  assert.match(area, /"@type": "Country", name: "India"/);
+  assert.doesNotMatch(area, /PostalAddress|addressLocality|streetAddress/i);
+
+  for (const file of [
+    "components/site/ServiceDetailPage.tsx",
+    "app/services/cybersecurity/page.tsx",
+    "app/services/it-infrastructure/page.tsx",
+    "components/site/CloudSubservicePage.tsx",
+    "components/site/ProductSubservicePage.tsx",
+    "components/site/CybersecuritySubservicePage.tsx",
+  ]) {
+    assert.match(text(file), /areaServed:\s*serviceArea/, file);
+    assert.match(text(file), /@\/lib\/seo\/service-area/, file);
+  }
+});
