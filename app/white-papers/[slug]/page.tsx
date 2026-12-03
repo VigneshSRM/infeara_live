@@ -145,8 +145,8 @@ export default async function WhitePaperPage({ params }: Props) {
               <p className="eyebrow text-blue">In this paper</p>
               <nav aria-label="White paper contents" className="mt-5 grid min-w-0 gap-3">
                 {paper.body.map((section, index) => (
-                  <a key={section.heading} href={`#${sectionId(section.heading, index)}`} className="block text-sm leading-relaxed text-charcoal/75 transition-colors hover:text-blue">
-                    {String(index + 1).padStart(2, "0")} · {section.heading}
+                  <a key={section.heading} href={`#${sectionId(section.heading, index)}`} className="block min-w-0 max-w-full break-words text-sm leading-relaxed text-charcoal/75 [overflow-wrap:anywhere] transition-colors hover:text-blue">
+                    <span className="mr-2 font-semibold tabular-nums text-blue/70">{String(index + 1).padStart(2, "0")}</span>{section.heading.replace(/^\d+\.\s*/, "")}
                   </a>
                 ))}
               </nav>
