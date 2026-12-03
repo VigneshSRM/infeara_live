@@ -312,6 +312,8 @@ test("with no role published, the careers list says so and an address under it t
 test("the white papers page says plainly that none are published, and offers somewhere to read", async ({ page }) => {
   await page.goto("/white-papers");
   await expect(page.locator("main")).toContainText("We have not published any white papers yet");
+  // Nothing is published, so there is no paper for a picture to belong to (a banner used to be shown regardless).
+  await expect(page.locator("main img")).toHaveCount(0);
   for (const href of ["/insights", "/blogs", "/case-studies"]) {
     await expect(page.locator(`main a[href="${href}"]`).first()).toBeVisible();
   }

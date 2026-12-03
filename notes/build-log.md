@@ -849,3 +849,67 @@ is in the repository, on the pushed branch or on `main`. Worth knowing if it com
 infeara.com showed "Pending Badge Verification", its "#1" was a rank inside the "AI Agents" category (the whole
 leaderboard showed #27 of 26), and Google's spam policy lists a link people cannot see as "hidden text and link
 abuse".
+
+## 3 December 2026 (evening): the white paper pages, redrawn and checked at four widths
+
+**The request** was "Fix the whitepaper page design and image layout issue", with no page, screen size or screenshot.
+Nothing was guessed from the code alone: the live paper (`/white-papers/it-outsourcing-strategic-guide-2027`) was
+read from www.infeara.com, its text was put into a stand-in database that answers like Supabase's REST API (kept
+outside the repository), and the site was built, served and drawn in a browser at 1440, 1024, 768 and 390 px wide.
+What that showed:
+
+- **Hero buttons were invisible.** They used `btn-solid` and `btn-outline`, which are for light pages, on the dark
+  band. The band's own pair is `btn-primary` and `btn-ghost` (what `PageHero` uses).
+- **The title was a six-line column.** A 105-character title sat in `max-w-[19ch]`. The coral label above it was
+  low in contrast.
+- **The hero illustration's middle caption was drawn in the background colour** (ivory on ivory), so only its ends
+  showed, where they crossed the blue panels ("ASSE", "OVE"). The icons were also off-centre in their panels.
+- **`/white-papers` led with a 1600 x 900 banner**, about 710 px tall at desktop width, above the card, so the paper
+  itself started below the fold. It was shown when no paper was published, too.
+- **Figure 1 was a 1200 x 360 picture of text.** On a phone its labels were about 5 px tall. Its caption was
+  printed twice.
+- **The contents panel was 922 px tall** and sticky, so on a 900 px window its end could not be reached. It numbered
+  every line 01 to 14, so "1." in the article was 02 in the list. Below `lg` it came after roughly 10,000 px
+  (tablet) or 17,000 px (phone) of text.
+- **Another paper would have inherited this one's art.** The cover, the "2027 edition" label, the picture in the
+  structured data and the figure (`heading.includes("transition")`) were written into the page itself.
+- **The PDF-only page had lost its branch** in the article rewrite: open the file, file name and size, and the
+  "not available" message.
+
+**What changed.** No database change and no migration. Content is still read from the database first.
+
+- `lib/content/white-paper-presentation.ts` (new) is the one place that knows which paper has which picture and
+  figure, by slug. A paper that is not listed there gets no picture and no figure, and the page does not leave a gap.
+  The figure is placed after the section whose heading is exactly the one named there, not after any heading that
+  contains a word. The file also holds the contents numbering, the section addresses (unchanged: people may already
+  link to them), reading time (200 words a minute) and the question/answer split for the FAQ.
+- `components/site/ProcessFigure.tsx` (new): Figure 1 as five boxes of real text, in a row from the medium width and
+  stacked below it. `components/site/PaperContents.tsx` (new): one list written once, placed above the article as a
+  fold-out below `lg` and beside it as a sticky panel from `lg`. The panel is never taller than the window; the list
+  scrolls inside it.
+- The contents list now shows the number the editor typed in the heading, and none for a heading without one.
+- `app/white-papers/[slug]/page.tsx` and `WhitePaperCard.tsx` rewritten; `app/white-papers/page.tsx` loses the banner
+  and features the newest paper beside its cover, with the others in a grid, as `/blogs` does. `ArticleByline` takes
+  an optional date and reading time (a paper may have neither); the strings that `tests/seo-audit-fixes.test.mjs`
+  pins are unchanged.
+- `public/white-papers/it-outsourcing-operations.svg` redrawn; the unused `it-outsourcing-transition.svg` deleted.
+
+**How it was checked.** The renders above, then layout checks at eight widths from 320 to 1920 px (nothing sticks
+out sideways, one `h1`, the images keep their proportions, the hero buttons contrast at least 4.5:1, every contents
+link has a target and lands clear of the header, the contents panel stays inside the window) and, with two invented
+stand-in papers (an article with no art, and a PDF with no date), 70 more that show nothing from the IT outsourcing
+paper appears on them. `tests/white-paper-layout.test.mjs` adds 20 unit tests; nine deliberate reversions of the
+fixes each turned a test red. Public Playwright spec 84/84, HTTP smoke 28/28 against a build open to indexing,
+unit tests 401/401, `tsc` clean.
+
+**`validate` has been red since #33, and it is fixed here as a separate commit.** #33, #36 and #37 were each merged
+with `validate` failing. The cause is one test: the professional-services industry page's `seo.description` in
+`lib/content/industries.ts` was 163 characters against the 160 budget. It now reads "...firms in Chennai: access
+control, document recovery and remote operations." (154), the same words with a colon for ", covering". This is the
+copy in code; the database row was not looked at, and if it carries the same sentence it is still 163 characters and
+can be shortened in the admin's SEO description field.
+
+**Left alone.** At 320 px the page scrolls sideways by 8 px, on every page, because the header's "Talk to an expert"
+button and the menu button do not fit (the header is crowded on a phone; the same button wraps there too). The paper's own SEO title
+field already ends with "| Infeara Technologies", so the browser tab reads "... | Infeara Technologies — Infeara";
+removing the suffix in Admin → White papers fixes it.
