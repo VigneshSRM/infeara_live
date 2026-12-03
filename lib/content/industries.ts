@@ -169,7 +169,7 @@ export const industries: Industry[] = [
     seo: {
       title: "IT Support for Professional Firms in Chennai",
       description:
-        "Managed IT, cybersecurity and cloud support for legal, financial and consulting firms in Chennai, covering access control, document recovery and remote operations.",
+        "Managed IT, cybersecurity and cloud support for Chennai legal, financial and consulting firms, including access control, document recovery and secure remote operations.",
     },
     figure: {
       seed: 17,
