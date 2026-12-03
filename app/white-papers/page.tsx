@@ -3,8 +3,9 @@ import { CtaBand } from "@/components/site/CtaBand";
 import { PageFrame } from "@/components/site/PageFrame";
 import { PageHero } from "@/components/site/PageHero";
 import { SectionHeading } from "@/components/site/SectionHeading";
-import { WhitePaperCard } from "@/components/site/WhitePaperCard";
+import { PaperActions, PaperFacts, WhitePaperCard } from "@/components/site/WhitePaperCard";
 import { listWhitePapers } from "@/lib/content";
+import { paperArt } from "@/lib/content/white-paper-presentation";
 import { pageMetadata } from "@/lib/metadata";
 
 // White papers are managed in the admin (Admin → Resources → White papers). While none is
@@ -56,7 +57,9 @@ const meanwhile = [
 
 export default async function WhitePapersPage() {
   const papers = await listWhitePapers();
-  const hasPapers = papers.length > 0;
+  const [featured, ...rest] = papers;
+  const hasPapers = Boolean(featured);
+  const featuredArt = featured ? paperArt(featured.slug) : null;
 
   return (
     <PageFrame>
@@ -73,21 +76,54 @@ export default async function WhitePapersPage() {
         secondary={{ label: "Read the guides", href: "/insights" }}
       />
 
-      <section className="bg-ivory py-8 md:py-12">
-        <div className="shell">
-          <img src="/white-papers/it-outsourcing-operations.svg" alt="Connected IT operations linking infrastructure, cloud, cybersecurity and service support" width="1600" height="900" className="h-auto w-full rounded-[var(--radius-card)] border border-navy/10" />
-        </div>
-      </section>
-
-      {hasPapers ? (
+      {featured ? (
         <section className="bg-ivory py-20 md:py-28">
           <div className="shell">
-            <SectionHeading eyebrow="Papers" title="Read and download." />
-            <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {papers.map((paper) => (
-                <WhitePaperCard key={paper.slug} paper={paper} />
-              ))}
+            {/* The newest paper, with its picture beside it, the way the blog shows its latest post. */}
+            <div
+              className={`grid gap-10 ${rest.length > 0 ? "border-b border-navy/10 pb-14" : ""} ${
+                featuredArt ? "lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16" : ""
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="eyebrow text-coral-ink">Latest white paper</p>
+                <h2 className="mt-4 max-w-[28ch] font-display text-[clamp(1.6rem,2.7vw,2.3rem)] font-medium leading-[1.08] tracking-[-0.03em] text-navy">
+                  {featured.title}
+                </h2>
+                <p className="mt-5 max-w-[40rem] text-[1rem] leading-relaxed text-charcoal/75">{featured.summary}</p>
+                {featured.topic ? (
+                  <p className="mt-6 inline-flex rounded-sm bg-blue/10 px-3 py-1 font-heading text-[10px] font-semibold uppercase tracking-[0.14em] text-blue">
+                    {featured.topic}
+                  </p>
+                ) : null}
+                <PaperFacts paper={featured} className="mt-4" />
+                <PaperActions paper={featured} className="mt-8" />
+              </div>
+
+              {featuredArt ? (
+                <figure className="min-w-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={featuredArt.cover.src}
+                    alt={featuredArt.cover.alt}
+                    width={featuredArt.cover.width}
+                    height={featuredArt.cover.height}
+                    className="block h-auto w-full border border-navy/15"
+                  />
+                </figure>
+              ) : null}
             </div>
+
+            {rest.length > 0 ? (
+              <div className="mt-14">
+                <SectionHeading eyebrow="All papers" title="More white papers." />
+                <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                  {rest.map((paper) => (
+                    <WhitePaperCard key={paper.slug} paper={paper} />
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         </section>
       ) : null}
