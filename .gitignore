@@ -20,7 +20,7 @@ notes/lighthouse/*.json
 notes/server*.log
 
 # Generated paste-safe SQL wrappers (node scripts/make-apply-blobs.mjs). The large schema and
-# seed copies stay out of git; the notes, core-services, resource-modules and blog-post ones are committed
+# seed copies stay out of git; the notes, core-services, resource-modules, blog-post, careers and API-access ones are committed
 # so they can be copied from GitHub. npm run test:unit fails if any of them stops matching its
 # migrations.
 supabase/apply/*
@@ -30,3 +30,4 @@ supabase/apply/*
 !supabase/apply/06-blog-top-10-managed-it-chennai.sql
 !supabase/apply/07-seo-audit-copy.sql
 !supabase/apply/08-careers.sql
+!supabase/apply/09-close-unused-api-access.sql
