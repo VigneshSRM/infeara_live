@@ -19,6 +19,7 @@ export type WhitePaper = {
   fileSizeBytes: number | null;
   /** Calendar date (India time) as YYYY-MM-DD, or null when no date was set. */
   publishedAt: string | null;
+  body: { heading: string; paragraphs: string[]; bullets?: string[] }[];
   seo: { title: string; description: string };
 };
 

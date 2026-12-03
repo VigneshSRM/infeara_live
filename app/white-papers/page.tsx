@@ -6,7 +6,6 @@ import { SectionHeading } from "@/components/site/SectionHeading";
 import { WhitePaperCard } from "@/components/site/WhitePaperCard";
 import { listWhitePapers } from "@/lib/content";
 import { pageMetadata } from "@/lib/metadata";
-import { figureImage } from "@/lib/site-images";
 
 // White papers are managed in the admin (Admin → Resources → White papers). While none is
 // published the page stays out of search results and says so plainly; the moment one is
@@ -62,7 +61,6 @@ export default async function WhitePapersPage() {
   return (
     <PageFrame>
       <PageHero
-        image={figureImage(171)}
         eyebrow="White papers"
         title={hasPapers ? "In-depth papers on IT, security and software." : "In-depth papers, published when they are ready."}
         intro={
@@ -74,6 +72,12 @@ export default async function WhitePapersPage() {
         primary={{ label: "Ask about a topic", href: "/contact" }}
         secondary={{ label: "Read the guides", href: "/insights" }}
       />
+
+      <section className="bg-ivory py-8 md:py-12">
+        <div className="shell">
+          <img src="/white-papers/it-outsourcing-operations.svg" alt="Connected IT operations linking infrastructure, cloud, cybersecurity and service support" width="1600" height="900" className="h-auto w-full rounded-[var(--radius-card)] border border-navy/10" />
+        </div>
+      </section>
 
       {hasPapers ? (
         <section className="bg-ivory py-20 md:py-28">
