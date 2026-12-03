@@ -33,8 +33,8 @@ export type PaperArt = {
 const art: Record<string, PaperArt> = {
   "it-outsourcing-strategic-guide-2027": {
     cover: {
-      src: "/white-papers/it-outsourcing-operations.svg",
-      alt: "Illustration of connected IT infrastructure, cloud operations, cybersecurity and service support",
+      src: "/white-papers/it-outsourcing-strategic-guide-2027-cover.webp",
+      alt: "Illustration of servers, a laptop and the cloud on the left, a five-step hand-over path with a security shield above it, and an IT service desk with monitors and a headset on the right",
       width: 1600,
       height: 900,
     },
