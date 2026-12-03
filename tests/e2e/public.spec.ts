@@ -295,6 +295,27 @@ test("on a phone the Chennai list does not scroll sideways, and its links can st
   expect(box && box.height).toBeGreaterThanOrEqual(16);
 });
 
+test("on the narrowest phone the header shows the logo and the menu, and no page scrolls sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of ["/", "/white-papers", "/contact", "/about"]) {
+    await page.goto(path);
+    // The header's "Talk to an expert" belongs to wider screens (the open menu carries it): it used to show on a phone,
+    // wrap onto two lines and push the page 8 px wider than the screen.
+    const state = await page.evaluate(() => {
+      const header = document.querySelector("header")!;
+      const shown = [...header.querySelectorAll("a")].filter(
+        (a) => /talk to an expert/i.test(a.textContent ?? "") && !a.closest("details") && getComputedStyle(a).display !== "none" && a.getBoundingClientRect().width > 0,
+      );
+      return { sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth, ctaShown: shown.length };
+    });
+    expect(state.sideways, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
+    expect(state.ctaShown, `${path} shows the header button on a phone`).toBe(0);
+  }
+  await page.goto("/");
+  await page.locator("header summary", { hasText: "Open menu" }).click();
+  await expect(page.locator("header details[open] a.btn-primary", { hasText: "Talk to an expert" })).toBeVisible();
+});
+
 test("an address under /blogs that is not a post is a 404", async ({ page }) => {
   const response = await page.goto("/blogs/this-post-does-not-exist");
   expect(response?.status()).toBe(404);
