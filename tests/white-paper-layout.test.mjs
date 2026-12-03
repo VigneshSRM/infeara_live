@@ -116,7 +116,7 @@ test("the contents sit above the article on a phone and tablet, beside it on a l
 test("a paper's picture is chosen by its slug, so another paper never shows this one's", () => {
   const art = present.paperArt(SLUG);
   assert.ok(art, "the IT outsourcing paper has art");
-  assert.equal(art.cover.src, "/white-papers/it-outsourcing-operations.svg");
+  assert.equal(art.cover.src, "/white-papers/it-outsourcing-strategic-guide-2027-cover.webp");
   assert.equal(art.cover.width / art.cover.height, 16 / 9);
   assert.ok(art.cover.alt.length > 20, "the picture has real alt text");
 
@@ -153,32 +153,43 @@ test("every picture file is used, and every picture that is used exists", () => 
   }
 });
 
-test("the cover illustration: nothing is drawn in the background colour on the background, and nothing leaves the canvas", () => {
-  const svg = text("../public/white-papers/it-outsourcing-operations.svg");
-  const art = present.paperArt(SLUG);
-  assert.match(svg, new RegExp(`viewBox="0 0 ${art.cover.width} ${art.cover.height}"`), "the viewBox matches the size the page declares");
-
-  const background = /<rect width="1600" height="900" fill="(#[0-9A-Fa-f]{6})"\/>/.exec(svg)?.[1];
-  assert.ok(background, "the background rectangle is there");
-
-  const texts = [...svg.matchAll(/<text\b([^>]*)>([^<]*)<\/text>/g)].map((match) => {
-    const attr = (name) => new RegExp(`\\b${name}="([^"]*)"`).exec(match[1])?.[1];
-    return { label: match[2], x: Number(attr("x")), y: Number(attr("y")), size: Number(attr("font-size")), fill: attr("fill") };
-  });
-  assert.ok(texts.length >= 6, "the five labels and the caption");
-  const group = /<g font-family="Arial,sans-serif" font-weight="700" fill="(#[0-9A-Fa-f]{6})"/.exec(svg)?.[1];
-  for (const label of texts) {
-    assert.ok(label.x > 0 && label.x < 1600 && label.y > 0 && label.y < 900, `"${label.label}" is outside the picture`);
-    // The words were once drawn in the background colour: they showed only where they crossed a blue panel.
-    const fill = (label.fill ?? group).toLowerCase();
-    assert.notEqual(fill, background.toLowerCase(), `"${label.label}" is the colour of the background`);
+/** The pixel size of a WebP file, read from its header (lossy, lossless or extended), so no image library is needed. */
+function webpSize(bytes) {
+  assert.equal(bytes.toString("ascii", 0, 4), "RIFF", "not a RIFF file");
+  assert.equal(bytes.toString("ascii", 8, 12), "WEBP", "not a WebP file");
+  const kind = bytes.toString("ascii", 12, 16);
+  // The first chunk starts at byte 12: its name, its length, then the data from byte 20.
+  if (kind === "VP8 ") {
+    // Lossy: a 3-byte frame tag, the start code 9d 01 2a, then width and height as 14 bits each.
+    assert.deepEqual([...bytes.subarray(23, 26)], [0x9d, 0x01, 0x2a], "not a lossy WebP frame");
+    return { width: bytes.readUInt16LE(26) & 0x3fff, height: bytes.readUInt16LE(28) & 0x3fff };
   }
+  if (kind === "VP8L") {
+    // Lossless: the signature byte 0x2f, then width-1 and height-1 as 14 bits each.
+    const bits = bytes.readUInt32LE(21);
+    return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
+  }
+  if (kind === "VP8X") {
+    // Extended: four bytes of flags, then the canvas width-1 and height-1 as 24 bits each.
+    return { width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 };
+  }
+  throw new Error(`unknown WebP chunk "${kind}"`);
+}
 
-  // The caption sits below every shape, so no panel cuts across it.
-  const caption = texts.find((label) => label.label.startsWith("ASSESS"));
-  assert.ok(caption, "the caption is there");
-  const shapes = [...svg.matchAll(/<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/g)].map((m) => Number(m[2]) + Number(m[4]));
-  assert.ok(caption.y - caption.size >= Math.max(...shapes), `the caption (top ${caption.y - caption.size}) overlaps a shape (bottom ${Math.max(...shapes)})`);
+test("every cover is a light WebP, and the size the page declares is the size of the file", () => {
+  const source = text("../lib/content/white-paper-presentation.ts");
+  const covers = [...source.matchAll(/src: "(\/white-papers\/[^"]+)",\s*alt: "[^"]*",\s*width: (\d+),\s*height: (\d+),/g)];
+  assert.ok(covers.length >= 1, "no cover found in the presentation file");
+
+  for (const [, src, width, height] of covers) {
+    assert.match(src, /\.webp$/, `${src} is not a WebP`);
+    const bytes = readFileSync(here(`../public${src}`));
+    // A picture whose declared size is not its real size shifts the page when it loads, or is stretched.
+    const real = webpSize(bytes);
+    assert.deepEqual(real, { width: Number(width), height: Number(height) }, `${src}: the page declares ${width}x${height} but the file is ${real.width}x${real.height}`);
+    // The first cover was a 974 KB PNG as it came out of the image tool. A cover beside a headline does not need that.
+    assert.ok(bytes.length <= 150 * 1024, `${src} is ${Math.round(bytes.length / 1024)} KB: keep a cover under 150 KB`);
+  }
 });
 
 // ── Figure 1 ─────────────────────────────────────────────────────────────────────────────────────────────────────

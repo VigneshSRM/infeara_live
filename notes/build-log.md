@@ -994,3 +994,50 @@ button back on phones it would need to be made to fit, not un-hidden.
 - Two Supabase key problems from before: the legacy API keys are still enabled, and `SUPABASE_SERVICE_ROLE_KEY` is still not
   in Vercel (create-account and invite in `/admin/users` need it). Both are the owner's to do in the dashboards.
 - The admin form only hints at the 50 and 160 limits and does not stop a longer save, which is how three rows got through.
+
+## 3 December 2026 (late night): a new cover picture for the IT outsourcing white paper
+
+**What was asked.** "IT Outsourcing in 2027: A Strategic Guide to Cost Control, Operational Efficiency and IT Service Management
+create a new images and update with one new image." Read as: make one new cover picture for that paper and put it where the old
+one was. The request gave no style, size or subject, so none was invented beyond what the paper itself is about.
+
+**The picture.** Two candidates were generated from one description (an organisation's servers, a laptop and the cloud on one
+side, a five-step hand-over path with a security shield above it, an IT service desk on the other; no words, no people, no
+logos) and the owner chose the second. It is an AI-generated illustration. It is used as it came out: not cropped, not
+recoloured, only resized from 2048 × 1152 to 1600 × 900 and saved as WebP at quality 90 (84,666 bytes; the PNG was 974 KB).
+Side by side at 4× the lossless, quality 84 and quality 90 versions are close; 90 keeps the faint dotted grid and the thin
+lines. The original PNG is not in the repository. To redo the file: resize to 1600 × 900 (Lanczos) and encode WebP quality 90.
+A tighter 1600 × 700 crop was tried in the page and not used: it changes the framing that was chosen, and it is not 16:9, the
+shape of the page's slot and the one search engines suggest for an article image.
+
+**Where it shows.** `public/white-papers/it-outsourcing-strategic-guide-2027-cover.webp`, chosen by the paper's slug in
+`lib/content/white-paper-presentation.ts`, as the old drawing was. The old `it-outsourcing-operations.svg` is deleted, so the
+paper has one picture and one file (the old address now answers 404; nothing links to it but a search engine's copy of the
+structured data, which is rebuilt on the next visit). It appears in the three places the old one did and nowhere else: the dark
+band of the paper page, beside the newest paper on `/white-papers`, and as the `image` in the paper's structured data. The
+pages were not edited; only the map entry changed (source, alt text, size). The paper's og:image is still the site-wide one.
+Figure 1 (five stages, after section 8) is real text and is unchanged.
+
+**Checked** on a production build against a stand-in database that returns the live title, summary, topic, date and section
+headings (the paragraphs were filler, so the page's length and reading time differ from the live paper's):
+
+- At 320, 390, 768, 1024 and 1440 px the picture is 272, 342, 576, 377 and 513 px wide on the paper page and 272, 342, 688, 396
+  and 540 px on the list. Nothing is wider than the screen at any of them.
+- At 390 px and at 1024 px it is small, because the artwork is a wide panorama in a 16:9 frame, but the servers, the shield, the
+  five nodes and the service desk can still be told apart.
+- With the picture held back for 1.5 s the page does not move when it arrives (layout shift 0 at 390 and 1440 px, on both pages).
+- A second paper with no entry in the map still gets no picture and no `image` in its structured data.
+- Zoomed in on the original, the details carry no text, numbers or logos; the one mark that looks like letters at a glance (the
+  top-left corner of the large monitor) is two blobs about 6 px wide.
+
+**Tests.** `tests/white-paper-layout.test.mjs` still has 20 tests (422 in all). The one that read the old SVG (text colours, the
+`viewBox`) went with the SVG. A new one reads the size from the WebP's own header, so no image library is needed, and requires
+every cover in the map to be a WebP whose real size equals the size the page declares and which stays under 150 KB. Five
+deliberate breaks (wrong height, wrong width, a 362 KB WebP, the PNG renamed `.webp`, the 1600 × 700 crop under a 1600 × 900
+declaration) each turned it red.
+
+**Left alone.**
+
+- The paper's og:image and Twitter image: a shared link still shows the site-wide picture. Using the cover there means letting
+  page metadata take an image, which is a separate change.
+- No second picture in the body. The paper's figure is text, and the request asked for one image.
