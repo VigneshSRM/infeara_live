@@ -86,13 +86,13 @@ export default async function WhitePaperPage({ params }: Props) {
                 </div>
                 <p className="mt-5 font-heading text-xs text-ivory/60">Published by Infeara Technologies · {paper.topic}</p>
               </div>
-              <div className="overflow-hidden rounded-[var(--radius-card)] border border-ivory/15 bg-ivory/5 p-2">
+              <div className="flex min-w-0 items-center justify-center">
                 <img
                   src="/white-papers/it-outsourcing-operations.svg"
                   alt="Illustration of connected IT infrastructure, cloud operations, cybersecurity and service support"
                   width="1600"
                   height="900"
-                  className="h-auto w-full rounded-[calc(var(--radius-card)-6px)]"
+                  className="block h-auto max-h-[27rem] w-full max-w-[42rem] object-contain"
                 />
               </div>
             </div>
@@ -100,7 +100,7 @@ export default async function WhitePaperPage({ params }: Props) {
         </section>
 
         <section id="paper-content" className="bg-ivory py-14 md:py-20">
-          <div className="shell grid gap-12 lg:grid-cols-[minmax(0,1fr)_280px]">
+          <div className="shell grid min-w-0 grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
             <article className="min-w-0">
               <div className="mb-10 border-b border-navy/10 pb-8">
                 <p className="eyebrow text-blue">Executive summary</p>
@@ -141,16 +141,16 @@ export default async function WhitePaperPage({ params }: Props) {
               </div>
             </article>
 
-            <aside className="h-fit rounded-[var(--radius-card)] border border-navy/10 bg-white p-6 lg:sticky lg:top-28">
+            <aside className="box-border h-fit w-full min-w-0 max-w-full overflow-hidden border-t border-navy/15 bg-white px-5 py-6 sm:px-6 lg:sticky lg:top-28">
               <p className="eyebrow text-blue">In this paper</p>
-              <nav aria-label="White paper contents" className="mt-5 space-y-3">
+              <nav aria-label="White paper contents" className="mt-5 grid min-w-0 gap-3">
                 {paper.body.map((section, index) => (
-                  <a key={section.heading} href={`#${sectionId(section.heading, index)}`} className="block text-sm leading-relaxed text-charcoal/75 transition-colors hover:text-blue">
-                    {String(index + 1).padStart(2, "0")} · {section.heading}
+                  <a key={section.heading} href={`#${sectionId(section.heading, index)}`} className="block min-w-0 max-w-full break-words text-sm leading-relaxed text-charcoal/75 [overflow-wrap:anywhere] transition-colors hover:text-blue">
+                    <span className="mr-2 font-semibold tabular-nums text-blue/70">{String(index + 1).padStart(2, "0")}</span>{section.heading.replace(/^\d+\.\s*/, "")}
                   </a>
                 ))}
               </nav>
-              <div className="mt-7 border-t border-navy/10 pt-6">
+              <div className="mt-7 min-w-0 border-t border-navy/10 pt-6">
                 <p className="text-sm leading-relaxed text-charcoal/70">Need help evaluating an outsourcing model or service scope?</p>
                 <Link href="/contact" className="mt-4 inline-flex font-heading text-sm font-semibold text-blue hover:text-navy">Talk to Infeara <span aria-hidden="true">→</span></Link>
               </div>
