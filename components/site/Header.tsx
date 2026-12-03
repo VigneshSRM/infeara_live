@@ -123,16 +123,17 @@ export async function Header({ variant = "solid" }: Props) {
         </nav>
 
         <div className="flex items-center gap-3">
-          <Link
-            href={primaryCta.href}
-            className={
-              overlay
-                ? "btn-primary hidden text-[0.82rem] sm:inline-flex"
-                : "btn-solid hidden text-[0.82rem] sm:inline-flex"
-            }
-          >
-            {primaryCta.label}
-          </Link>
+          {/*
+            Hidden below `sm` (the menu below carries the same button). The wrapper does the hiding on purpose: the
+            button classes set `display` themselves, in the same layer as `hidden`, and a `hidden` placed on the
+            button itself lost to them, so on a phone the button showed, wrapped onto two lines, and pushed the page
+            8 px wider than a 320 px screen.
+          */}
+          <div className="hidden sm:block">
+            <Link href={primaryCta.href} className={overlay ? "btn-primary text-[0.82rem]" : "btn-solid text-[0.82rem]"}>
+              {primaryCta.label}
+            </Link>
+          </div>
 
           <details className="group relative xl:hidden">
             <summary

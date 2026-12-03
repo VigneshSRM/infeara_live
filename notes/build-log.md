@@ -913,3 +913,84 @@ can be shortened in the admin's SEO description field.
 button and the menu button do not fit (the header is crowded on a phone; the same button wraps there too). The paper's own SEO title
 field already ends with "| Infeara Technologies", so the browser tab reads "... | Infeara Technologies — Infeara";
 removing the suffix in Admin → White papers fixes it.
+
+## 3 December 2026 (night): the database closed to what nothing uses, three search fields trimmed, the phone header
+
+**The request** was "use git and supabase to fix the issues", with the Supabase and Vercel connectors switched on and no
+list. It was read as the loose ends of the white-paper turn (the 320 px header, the search fields) plus whatever the
+database itself shows when it is read. Everything below was read-only first. No GitHub issue or pull request was open.
+
+**What reading the live Mumbai project showed.**
+
+- `main`'s migrations are applied. Supabase's history lists `service_page_content_refresh_20261129210000`,
+  `service_page_content_overrides_20261129223000` and `white_paper_article_body`, which closes the question left open on
+  29 November.
+- A budget check of the nine tables that hold search text (an editor's own title up to 50 characters, because " — Infeara"
+  is added, a description up to 160, and no brand name at the end) found three rows out, none of them in git: the white
+  paper's title ended with "| Infeara Technologies" (the tab read "… — Infeara" after it), one CERT-In insight's title was
+  52 characters, and another's description was 161. The professional-services row was fine (145 characters), so the 163
+  last turn was only the copy in code.
+- Every public table gave `anon` and `authenticated` every privilege, `TRUNCATE`, `TRIGGER` and `REFERENCES` included
+  (`job_openings`, closed in its own migration, was the exception). `anon` held INSERT, UPDATE and DELETE on all of them and
+  every privilege on `leads`, `lead_notes`, `profiles` and `audit_log`. All ten functions in `public` could be called by
+  anyone through `/rest/v1/rpc`, and the anon key ships in every page. Row-level security was on everywhere and no policy was
+  wrong, so no rows were exposed; but `20261109120000_grant_data_api_access.sql` says it "leaves closed what no policy uses"
+  and that "where a project still auto-exposes tables these statements are no-ops", and Mumbai auto-exposes, so none of that
+  had happened.
+- The one that mattered was `attach_content_triggers(target text)`: `SECURITY DEFINER`, it drops and re-creates triggers on
+  whatever public table it is named, and `anon` could call it. `log_audit()` has no guard against its own table, so attached
+  to `audit_log` it would write an audit row for every audit row until Postgres stopped it, and every audited write (a lead,
+  an edit) would fail with it. It was never called to prove this on the live project. What was shown instead, in a
+  transaction that was rolled back: as `anon`, `attach_content_triggers('no_such_table')` got as far as "relation does not
+  exist" (so the body ran), and after the migration it answers "permission denied for function".
+- The public `media` bucket could be listed by anyone (`media_objects_public_read`). A public bucket serves its files by
+  address with no policy, so only staff need the list.
+
+**What was changed on the live project** (evening of 3 December, UTC).
+
+1. `supabase/migrations/20261204200000_close_unused_api_access.sql`, applied through Supabase's migration tool so it is in
+   the history as `close_unused_api_access_20261204200000`. It revokes what no policy uses and grants back exactly what each
+   one does (`anon`: SELECT on the eleven tables a page reads and INSERT on `leads`; staff: what the admin uses; nobody:
+   TRUNCATE, REFERENCES, TRIGGER). It revokes EXECUTE on the five trigger functions and `attach_content_triggers` from every
+   API role, and on the four role helpers from `anon` (staff keep them: their policies call them). It makes
+   `media_objects_staff_read` before dropping `media_objects_public_read`, and wraps `auth.uid()` in `(select …)` in the one
+   policy that called it per row. `supabase/rollback/10-close-unused-api-access-rollback.sql` puts the broad state back;
+   `supabase/apply/09-…` is the paste-safe copy.
+2. Three guarded updates, each `where` the row still held the value that was read, so an editor's later change cannot be
+   overwritten, and each in the audit trail (one row each, one field each). The white paper's `seo_title` lost its brand
+   suffix ("IT Outsourcing Guide 2027"); the IFSCA insight's `seo_title` went from "…: December 2026 Requirements" to
+   "…: Dec 2026 Requirements" (47); the agentic-attacks insight's `seo_description` lost the word "practical" (151). These
+   rows exist only in the database, so there is no migration for them.
+
+**How it was checked.** The migration was rehearsed twice on the live project inside `begin … rollback`: once as it was and
+once with the migration in, with the same 34 checks each time, as an anonymous visitor and as the signed-in super admin
+(claims set in the transaction, `SET LOCAL ROLE`). The visitor can still read published content and submit a lead, and
+the audit row for it is still written; staff can still edit, add notes and update profiles, with an audit row per edit; the
+visitor now gets "permission denied" on `leads`, `audit_log`, `profiles`, `lead_notes`, on every write, on the helpers and on
+`attach_content_triggers`, and sees no files in the media bucket; staff still do. Triggers fire for a role that has no
+EXECUTE on their function (shown with a throwaway trigger, because the connection may not become `supabase_auth_admin`), which
+is why revoking on them is safe. After applying, a short rehearsal ran again against the committed state. The counts (2 leads,
+2 notes, 57 audit rows, 1 account) were identical before and after every rehearsal, and the budget check now finds nothing.
+`tests/api-access.test.mjs` (19 tests) keeps the files, the code that depends on them and any new table or function from
+drifting back; ten deliberate breaks each turned the right test red.
+
+**The phone header.** The "Talk to an expert" button in the header was written `hidden … sm:inline-flex`, so it should
+vanish below 640 px (the menu has the same button), but `.btn-solid` and `.btn-primary` set `display` inside the same
+`@layer utilities` as Tailwind's `hidden`, later in the file, and won. On a phone it showed, wrapped onto two lines, and made
+the page 8 px wider than a 320 px screen on every page. A wrapper `<div className="hidden sm:block">` does the hiding now.
+Measured at 320, 390 and 639 px (hidden, the menu still has it) and 640 to 1280 px (shown, one line, 150 × 47 px).
+`tests/header-layout.test.mjs` fails if any element combines a hide class with a button class, and the public Playwright
+spec has a 320 px test. This changes what a phone sees in the header (logo and menu button, no button); to bring the
+button back on phones it would need to be made to fit, not un-hidden.
+
+**Left alone.**
+
+- On the home page at 320 px the hero heading's longest word ("accountability.", at its smallest size) is 303 px wide in a
+  272 px column, so the hero clips it by 7 px. From 350 px up it fits.
+- The default privileges. Another person's future migration may rely on them; the rule is now written down and tested
+  (every table created in a migration must be closed explicitly, as `20261129120000_careers.sql` does).
+- `media_public_read`, which lets `anon` read the `media` table's rows (file names and alt text of public images). No page
+  uses it; it is in the grants migration on purpose, so it was not removed.
+- Two Supabase key problems from before: the legacy API keys are still enabled, and `SUPABASE_SERVICE_ROLE_KEY` is still not
+  in Vercel (create-account and invite in `/admin/users` need it). Both are the owner's to do in the dashboards.
+- The admin form only hints at the 50 and 160 limits and does not stop a longer save, which is how three rows got through.

@@ -9,7 +9,7 @@
 //   node scripts/make-apply-blobs.mjs
 //   → supabase/apply/01-schema.sql, 02-seed.sql, 03-lead-notes.sql, 04-core-services.sql,
 //     05-resource-modules.sql, 06-blog-top-10-managed-it-chennai.sql, 07-seo-audit-copy.sql,
-//     08-careers.sql
+//     08-careers.sql, 08-service-page-content-refresh.sql, 09-close-unused-api-access.sql
 //
 // Run 01 first, then 02, each as a fresh query in the SQL editor. 03 adds the lead
 // notes chat and can be run at any time after 01 (it is safe to run again). 04 is for a
@@ -22,6 +22,8 @@
 // 28 service pages and gives four thin pages fuller text, from the SEO audit of 21 November 2026
 // (safe to run again: a page an editor has changed in the admin is left as it is). 08 adds the table the open roles
 // are kept in, so they can be managed under Careers in the admin (safe to run again; it adds no roles).
+// 09 closes the Data API access that nothing uses: the privileges nobody needs on every table, the functions anyone could
+// call, and the public listing of the media bucket (safe to run again; supabase/rollback/10-... undoes it).
 //
 // 01 and 02 are large and stay out of git. 03, 04, 05, 06, 07 and 08 ARE committed, so they can be
 // copied straight from GitHub; tests check they still match their migrations, so run this
@@ -77,6 +79,11 @@ const targets = [
     ["supabase/migrations/20261129210000_service_page_content_refresh.sql"],
     "supabase/apply/08-service-page-content-refresh.sql",
     "service-page editorial refresh: 24 service and focused-service pages",
+  ],
+  [
+    ["supabase/migrations/20261204200000_close_unused_api_access.sql"],
+    "supabase/apply/09-close-unused-api-access.sql",
+    "close the Data API access nothing uses (grants, function privileges, media bucket listing)",
   ],
 ];
 
