@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumbs, breadcrumbSchema } from "@/components/site/Breadcrumbs";
 import { CtaBand } from "@/components/site/CtaBand";
@@ -57,7 +58,7 @@ function sectionId(heading: string, index: number) {
 export default async function WhitePaperPage({ params }: Props) {
   const { slug } = await params;
   const paper = await getWhitePaper(slug);
-  if (!paper) return null;
+  if (!paper) notFound();
 
   const others = (await listWhitePapers()).filter((item) => item.slug !== paper.slug).slice(0, 2);
   const crumbs = [
