@@ -342,6 +342,7 @@ type WhitePaperRow = {
   external_url: string | null;
   seo_title: string | null;
   seo_description: string | null;
+  body: { heading?: string; paragraphs?: string[]; bullets?: string[] }[] | null;
   published_at: string | null;
 };
 
@@ -371,7 +372,7 @@ const BLOG_COLUMNS =
 const CASE_STUDY_COLUMNS =
   "slug,title,sector,kind,client_name,situation,work,result,services,seo_title,seo_description";
 const WHITE_PAPER_COLUMNS =
-  "slug,title,summary,topic,file_path,file_name,file_size_bytes,external_url,seo_title,seo_description,published_at";
+  "slug,title,summary,topic,file_path,file_name,file_size_bytes,external_url,seo_title,seo_description,body,published_at";
 const JOB_COLUMNS =
   "slug,title,team,location,remote,employment_type,experience,summary,description,responsibilities,requirements,closes_on,seo_title,seo_description,published_at,created_at";
 
@@ -460,6 +461,7 @@ function toWhitePaper(row: WhitePaperRow): WhitePaper {
     fileUrl,
     fileName: row.file_name,
     fileSizeBytes: row.file_path ? row.file_size_bytes : null,
+    body: (row.body ?? []).filter((section) => typeof section.heading === "string" && section.heading.trim()).map((section) => ({ heading: section.heading!.trim(), paragraphs: (section.paragraphs ?? []).filter((paragraph): paragraph is string => typeof paragraph === "string" && Boolean(paragraph.trim())), ...(section.bullets?.length ? { bullets: section.bullets.filter((bullet): bullet is string => typeof bullet === "string" && Boolean(bullet.trim())) } : {}) })),
     publishedAt: istDate(row.published_at),
     seo: { title: row.seo_title || row.title, description: row.seo_description || row.summary },
   };
