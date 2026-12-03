@@ -880,3 +880,24 @@ test("the service-page rollback is guarded and removes only the FAQs added by th
   assert.match(rollback, /where not \(item\.faq->>'question' = any\(/);
   assert.doesNotMatch(rollback, /delete from public\.(services|sub_services)/i);
 });
+
+
+test("professional services industry page has distinct, Chennai-relevant operational content", async () => {
+  const industries = await load("lib/content/industries.ts");
+  const page = industries.industryBySlug("professional-services");
+  assert.ok(page, "professional-services industry page is missing");
+  assert.match(page.tagline, /client work/i);
+  assert.match(page.summary, /Chennai/);
+  assert.match(page.summary, /matter-management systems/i);
+  assert.ok(words(page.summary) >= 55, "industry summary should explain the actual operating scope");
+  assert.equal(page.challenges.length, 5);
+  assert.equal(page.capabilities.length, 5);
+  assert.ok(page.challenges.every((item) => words(item) >= 8), "challenge statements should be specific");
+  assert.ok(page.capabilities.every((item) => words(item) >= 10), "capabilities should describe actionable work");
+  assert.match(page.seo.title, /Chennai/);
+  assert.ok(page.seo.title.length + limits.SITE_TITLE_SUFFIX.length <= limits.TITLE_MAX);
+  assert.ok(page.seo.description.length <= limits.DESCRIPTION_MAX);
+  assert.deepEqual(page.services, ["cybersecurity", "managed-it", "cloud-datacenter"]);
+  const allCopy = [page.tagline, page.summary, ...page.challenges, ...page.capabilities].join(" ");
+  assert.doesNotMatch(allCopy, /\b(best|leading|top|guaranteed|certified|world[- ]class)\b|#1|\d\s?%/i);
+});
