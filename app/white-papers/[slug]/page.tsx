@@ -7,7 +7,6 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { WhitePaperCard } from "@/components/site/WhitePaperCard";
 import { getWhitePaper, listWhitePapers } from "@/lib/content";
-import { formatPostDate } from "@/lib/content/blogs";
 import type { WhitePaper } from "@/lib/content/white-papers";
 import { pageMetadata } from "@/lib/metadata";
 import { SITE_URL } from "@/lib/site";
