@@ -148,26 +148,35 @@ export const industries: Industry[] = [
   {
     slug: "professional-services",
     name: "Professional Services",
-    tagline: "Confidentiality is part of the service.",
+    tagline: "Protect client work. Keep the systems behind it dependable.",
     summary:
-      "Legal, financial and consulting firms hold client material that has to stay controlled, available and recoverable.",
+      "Professional-services firms rely on client documents, matter-management systems, email, identity platforms and remote collaboration. Infeara supports these environments with managed IT, cybersecurity and cloud operations, focusing on matter-based access, secure document handling, backup and recovery, and dependable support for distributed teams. Based in Chennai, we provide remote-first support and arrange onsite work where a task requires physical access.",
     challenges: [
-      "Client confidentiality across shared systems",
-      "Document retention and recovery expectations",
-      "Small teams carrying wide administrative responsibility",
+      "Client-matter confidentiality across shared drives, email, collaboration tools and practice-management systems.",
+      "Joiner, mover and leaver changes that leave access out of date, including dormant or excessive privileged accounts.",
+      "Client documents and business records that need clear retention, recoverability and tested restoration procedures.",
+      "Distributed staff who need secure remote access without broad, permanent administrative privileges.",
+      "Maintenance and incidents that can interrupt client deadlines, billing, document access and communication.",
     ],
     capabilities: [
-      "Access control aligned to client matters",
-      "Retention and recovery for document systems",
-      "Remote administration for a distributed team",
+      "Identity and access reviews covering least privilege, multi-factor authentication, matter-based permissions and timely access removal.",
+      "Managed administration and patch coordination for endpoints, servers, network equipment and business collaboration platforms.",
+      "Backup monitoring, restore verification and recovery planning for agreed systems and document repositories.",
+      "Security reviews covering vulnerability assessment, firewall and endpoint controls, prioritised remediation and evidence collection.",
+      "Remote-first support with incident triage, documented changes, escalation paths and operational reporting.",
     ],
     services: ["cybersecurity", "managed-it", "cloud-datacenter"],
     seo: {
-      title: "IT Services for Professional Services",
+      title: "IT Support for Professional Firms in Chennai",
       description:
-        "Confidentiality, access control and managed IT for legal, financial and consulting firms.",
+        "Managed IT, cybersecurity and cloud support for legal, financial and consulting firms in Chennai, covering access control, document recovery and remote operations.",
     },
-    figure: { seed: 17, label: "Matter access", caption: "Client-matter access boundaries mapped to identity groups." },
+    figure: {
+      seed: 17,
+      label: "Matter access",
+      caption:
+        "Client-matter access boundaries mapped to identity groups, with document recovery and administrative activity reviewed as part of the operating process.",
+    },
   },
   {
     slug: "enterprise-offices",
