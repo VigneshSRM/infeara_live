@@ -10,6 +10,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireEditor, requireStaff } from "@/lib/auth/dal";
 import { rolePath } from "@/lib/content/careers";
+import type { ContentChange } from "@/lib/seo/indexnow";
+import { announceChange } from "@/lib/seo/indexnow-notify";
 import { createClient } from "@/lib/supabase/server";
 import { cleanEmploymentType, parseClosingDate, roleProblem } from "./career-validation";
 import { SAVE_FAILED, knownError } from "./errors";
@@ -31,8 +33,10 @@ function saveError(error: { code?: string; message?: string }): string {
 /** Every page a role shows on: the careers page (its count), the list, the role's own page and the sitemap. */
 const rolePaths = (slug: string) => ["/careers", "/careers/opportunities", ...(slug ? [rolePath(slug)] : []), "/sitemap.xml"];
 
-function refresh(paths: string[]) {
+function refresh(paths: string[], change?: ContentChange) {
   for (const path of paths) revalidatePath(path);
+  // A page that was just purged is a page that changed or went away: tell the search engines (IndexNow).
+  announceChange(paths, change);
 }
 
 async function commit(id: string | null, payload: Record<string, unknown>, paths: string[]): Promise<ActionState> {
@@ -43,7 +47,7 @@ async function commit(id: string | null, payload: Record<string, unknown>, paths
 
   if (error) return { error: saveError(error) };
 
-  refresh(paths);
+  refresh(paths, { isNew: id === null, status: payload.status, publishedAt: payload.published_at });
   return { ok: true };
 }
 

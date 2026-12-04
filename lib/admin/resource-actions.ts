@@ -12,6 +12,8 @@ import { requireEditor, requireStaff } from "@/lib/auth/dal";
 import { unsafeBlogLinks } from "@/lib/content/blogs";
 import { isSubserviceParent, parentBySlug, subservicePath } from "@/lib/content/subservice-model";
 import { DOCUMENTS_BUCKET, MAX_PAPER_BYTES, PAPER_PATH_PATTERN, safePdfName } from "@/lib/content/white-papers";
+import type { ContentChange } from "@/lib/seo/indexnow";
+import { announceChange } from "@/lib/seo/indexnow-notify";
 import { createClient } from "@/lib/supabase/server";
 import { SAVE_FAILED, knownError } from "./errors";
 import { SLUG_PATTERN, lines, linesField, num, optional, publishState, rows, str } from "./forms";
@@ -41,11 +43,13 @@ function saveError(table: string, error: { code?: string; message?: string }): s
 }
 
 /** "/" means the whole site: a sub-service sits in the header menu of every page. */
-function refresh(paths: string[]) {
+function refresh(paths: string[], change?: ContentChange) {
   for (const path of paths) {
     if (path === "/") revalidatePath("/", "layout");
     else revalidatePath(path);
   }
+  // A page that was just purged is a page that changed or went away: tell the search engines (IndexNow).
+  announceChange(paths, change);
 }
 
 async function commit(
@@ -61,7 +65,7 @@ async function commit(
 
   if (error) return { error: saveError(table, error) };
 
-  refresh(paths);
+  refresh(paths, { isNew: id === null, status: payload.status, publishedAt: payload.published_at });
   return { ok: true };
 }
 

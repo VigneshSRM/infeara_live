@@ -1096,3 +1096,60 @@ ratio at 16:9 now only requires a landscape picture no wider than 16:9. Six deli
   backdrop would make a good share card; letting page metadata take an image is a separate change.
 - On `/white-papers` at 768 px the picture spans the whole column (688 px wide). That is the existing layout.
 - The black neckband headset on the left woman reads as a headset at the sizes it is shown; it was not retouched.
+
+## 4 December 2026: IndexNow sends its messages; Bing's "Blocked" explained
+
+**Asked.** The owner pasted the Bing Webmaster Guidelines and wrote that IndexNow was already loaded in the site but trying to
+index showed an error. The error, when asked for, was Bing Webmaster Tools' "Blocked URL cannot appear on Bing", on the address
+`https://www.infeara.com/d85c0aea66494d8e9684c361aa21d01f.txt`: the IndexNow key file.
+
+**Found.**
+
+- The repository had no IndexNow code at all, only that key file (PR #36). The key file proves the site is ours; it does not
+  announce anything. No page had ever been submitted.
+- "Blocked — URL cannot appear on Bing" is the Bing Index result of URL Inspection, with Bing's generic text "known to Bing but
+  has some issues which are preventing us from serving it". It was given for a text file that is not a page and was never meant
+  to be listed; it has no bearing on whether IndexNow works. The same status is reported by many sites for ordinary pages (see
+  `notes/indexnow.md`), where only Bing Support clears it.
+- The rest of the guidelines held on a production build: canonical-only sitemap, unique titles and descriptions, one H1, alt
+  text, valid JSON-LD that matches the page, 404 and 410 where they belong, no broken or redirected internal links and no
+  orphans, identical HTML for Bingbot and for a browser. A 308 is read as a 301 by Bing (Fabrice Canel, September 2024), so the
+  apex-to-www hop is fine.
+- `infeara-live.vercel.app`, the project's default Vercel address and its only domain besides `infeara.com` and `www.infeara.com`,
+  served the whole site as a second public copy (same pages, same `robots.txt`; its canonical tags already named www). The
+  guidelines say to consolidate duplicates with a 301 and that a canonical tag does not replace it. Vercel's other automatic
+  aliases for the project (`…-git-main-…`, the team alias) sit behind Vercel's login, so they are not crawlable.
+- One guideline is not met and was **not** changed: the eight industry pages are one template (54 to 72 percent of their
+  six-word runs are shared), and the three case studies run about 200 words. Fixing it is new live copy, which needs the owner.
+
+**Changed.**
+
+- `lib/seo/indexnow.ts` (no imports): the key, the request body, the meaning of each answer, `submitToIndexNow` (never throws, 8 s
+  timeout, keeps up to 200 clean characters of a refusal's own reply for the log), `isPublicChange` and `planAnnouncement`. `lib/seo/indexnow-notify.ts`: `announceChange(paths, change)` schedules the
+  message with `after()`, so the editor never waits. The `refresh()` helper of `content-`, `resource-` and `career-actions.ts`, which
+  every save and delete already went through, calls it after `revalidatePath`.
+- Only the live site speaks. `SITE_IS_LIVE` is new in `lib/site.ts` (open to search engines and the production deployment);
+  `tests/indexing.test.mjs` keeps `SITE_INDEXABLE` and `VERCEL_ENV` readable from that one file, so the notifier asks it.
+  A new draft, archived or future-dated row is not announced; edits and deletes are; `/sitemap.xml`, files, `/admin` and `/api` never.
+- `next.config.ts`: a second host rule beside the apex one. `infeara-live.vercel.app` answers every path with a 308 to
+  `https://www.infeara.com/<path>`, query kept. It names that one host (dots escaped), because a pattern for all `*.vercel.app`
+  hosts would also send every pull request's preview to the live site. **A visible change for the owner:** that old address no
+  longer opens the site, it forwards to www; preview deployments are unaffected. (Bing reads a 308 like a 301.)
+- `notes/indexnow.md` (how to see it work, the answer codes, what to do if a real page says Blocked, the audit) and a paragraph
+  in the README.
+
+**Checked.** 449 tests (25 new). 35 deliberate breaks of the code each turned a test red (one slipped past the first version of the tests, a catch block that rethrew; that test was tightened) (the key, a draft announced, a preview
+announcing, a closed site announcing, the sitemap or `/admin` sent, a network failure thrown into the save, 202 read as failure,
+a wrong content type or key location, a write that bypasses `refresh()`, announcing before purging, a blanket noindex rule, a
+stray copy of the endpoint, and more). A real `fetch` against a local stand-in showed the exact request on the wire (a JSON POST
+with host, key, keyLocation and urlList), a 400 ms timeout on a server that never answers, and a refused connection reported
+without a throw. On a production build with a temporary route (deleted afterwards): a published page answered in 27 ms and
+the message arrived after it with the right three addresses; a new draft sent nothing; an edit sent one; started as a
+preview, nothing was sent. The host rule, on a production build with a different `Host` header each time: `infeara-live.vercel.app`
+gave a 308 to www for `/`, a page with a query string, `robots.txt`, `sitemap.xml`, the key file and `/admin/login`; `www.infeara.com`,
+the apex (its own rule), a preview-style host, the team alias, a lookalike with other characters where the dots are, a longer
+host that merely starts with the name, and localhost were all left alone; an old address on www still gives its one 301.
+
+**Not checked, and why.** No request reached Bing: this sandbox cannot connect to it, and a manual submission through the page
+reader returned an error that says nothing about Bing. The first real message is the first Save in the admin after the
+deployment; `[indexnow]` in the Vercel logs shows the answer.

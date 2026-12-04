@@ -145,6 +145,29 @@ test("the bare domain's rule comes first and keeps the path; the old addresses f
   assert.match(rule, /permanent: true/);
 });
 
+test("the project's default *.vercel.app address is sent to www too, and only that exact host", () => {
+  const config = read("next.config.ts");
+  const needle = 'has: [{ type: "host", value: "infeara-live\\\\.vercel\\\\.app" }]';
+  const at = config.indexOf(needle);
+  const apex = config.indexOf('has: [{ type: "host", value: "infeara.com" }]');
+  const legacy = config.indexOf("...legacyRedirects");
+  assert.ok(at > apex && at < legacy, "it sits with the bare domain's rule, ahead of the old addresses");
+
+  const rule = config.slice(config.lastIndexOf("{", at), config.indexOf("},", at));
+  assert.match(rule, /source: "\/:path\*"/, "every path");
+  assert.match(rule, /destination: "https:\/\/www\.infeara\.com\/:path\*"/, "the path is kept");
+  assert.match(rule, /permanent: true/, "a permanent move, not a temporary one");
+
+  // A pattern for every *.vercel.app host would also send each pull request's preview away from its own build.
+  const literal = /value: ("[^"]+")/.exec(rule)?.[1];
+  assert.ok(literal, "the rule names its host");
+  const value = JSON.parse(literal); // what the string in the config means: the pattern Vercel and Next match against
+  assert.equal(value, "infeara-live\\.vercel\\.app");
+  assert.doesNotMatch(value.replaceAll("\\.", ""), /[.*+?^${}()|[\]\\]/, "an exact host: no wildcard, group or alternative");
+  // And the rule is one of exactly two host rules, so no other host is quietly caught.
+  assert.equal([...config.matchAll(/type: "host"/g)].length, 2);
+});
+
 test("the notes say what each reported address does, and what is left for DNS", () => {
   assert.ok(existsSync(new URL("../notes/search-console-404.md", import.meta.url)), "notes/search-console-404.md is missing");
   const note = read("notes/search-console-404.md");

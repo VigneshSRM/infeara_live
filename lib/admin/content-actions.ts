@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireEditor, requireStaff } from "@/lib/auth/dal";
+import type { ContentChange } from "@/lib/seo/indexnow";
+import { announceChange } from "@/lib/seo/indexnow-notify";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "./errors";
 import {
@@ -17,8 +19,10 @@ import {
 } from "./forms";
 import type { ActionState } from "./types";
 
-function refresh(paths: string[]) {
+function refresh(paths: string[], change?: ContentChange) {
   for (const path of paths) revalidatePath(path);
+  // A page that was just purged is a page that changed or went away: tell the search engines (IndexNow).
+  announceChange(paths, change);
 }
 
 async function commit(
@@ -34,7 +38,7 @@ async function commit(
 
   if (error) return { error: friendlyError(error) };
 
-  refresh(paths);
+  refresh(paths, { isNew: id === null, status: payload.status, publishedAt: payload.published_at });
   return { ok: true };
 }
 
