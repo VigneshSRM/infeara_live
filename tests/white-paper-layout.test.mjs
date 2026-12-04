@@ -199,7 +199,9 @@ test("the cover's backdrop is the hero band's own colour, so the people seem to 
   let sharp;
   try {
     sharp = (await import("sharp")).default;
-  } catch {
+  } catch (error) {
+    // On a machine without it the check is skipped; on CI it must run, or the protection would be gone without a sound.
+    if (process.env.CI) throw error;
     t.skip("sharp is not installed");
     return;
   }

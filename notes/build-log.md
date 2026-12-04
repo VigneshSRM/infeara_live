@@ -1084,8 +1084,8 @@ paragraphs are filler, so the page's length and reading time differ from the liv
 - Picture widths 272, 342, 576, 377 and 513 px on the paper page and 272, 342, 688, 396 and 540 px on the list (320, 390, 768, 1024, 1440); nothing is wider
   than the screen. Held back for 1.5 s, the picture causes no layout shift (0 at 390 and 1440 px, on both pages).
 
-**Tests.** 424 (two more). One reads the picture with `sharp` (it ships with Next.js; the test skips itself if it is missing) and
-requires its top and side edges to be the colour that `app/globals.css` gives `.hero-surface`, to within 3 levels. If someone changes
+**Tests.** 424 (two more). One reads the picture with `sharp` (it ships with Next.js; the test skips itself on a machine without it,
+but fails on CI, where it must run) and requires its top and side edges to be the colour that `app/globals.css` gives `.hero-surface`, to within 3 levels. If someone changes
 the hero colour, that test fails and the picture needs redoing. The other pins the bottom-edge layout. The test that fixed the
 ratio at 16:9 now only requires a landscape picture no wider than 16:9. Six deliberate breaks each turned the right test red
 (the unkeyed photo, a backdrop 6 levels too red, a changed band colour in the CSS, the old padding, `lg:items-center`, no `lg:pb-20`).
