@@ -32,11 +32,13 @@ export type PaperArt = {
 
 const art: Record<string, PaperArt> = {
   "it-outsourcing-strategic-guide-2027": {
+    // A photograph of three people on a plain backdrop in the hero band's own colour (#226192), cropped at the waist so
+    // they stand on the bottom edge of the band. It is meant for that band: on any other colour it is a blue panel.
     cover: {
-      src: "/white-papers/it-outsourcing-strategic-guide-2027-cover.webp",
-      alt: "Illustration of servers, a laptop and the cloud on the left, a five-step hand-over path with a security shield above it, and an IT service desk with monitors and a headset on the right",
-      width: 1600,
-      height: 900,
+      src: "/white-papers/it-outsourcing-strategic-guide-2027-team.webp",
+      alt: "Three smiling IT professionals standing together: a woman with a headset around her neck and a laptop, a man holding a tablet, and a woman in a coral top holding a laptop",
+      width: 1024,
+      height: 768,
     },
     figure: {
       after: /outsourcing transition/i,

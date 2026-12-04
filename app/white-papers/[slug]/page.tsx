@@ -90,10 +90,12 @@ export default async function WhitePaperPage({ params }: Props) {
       <JsonLd data={breadcrumbSchema(crumbs)} />
       <PageFrame>
         <section className="hero-surface border-b border-ivory/10">
-          <div className="shell relative z-10 py-14 md:py-20">
+          {/* With a picture the band has no bottom padding: the people in it are cut at the waist and stand on the
+              bottom edge of the band (the picture's backdrop is the band's own colour). The text keeps its own. */}
+          <div className={`shell relative z-10 pt-14 md:pt-20 ${art ? "" : "pb-14 md:pb-20"}`}>
             <Breadcrumbs items={crumbs} />
-            <div className={`mt-8 grid gap-10 ${art ? "lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:gap-14" : ""}`}>
-              <div className="min-w-0">
+            <div className={`mt-8 grid gap-10 ${art ? "lg:grid-cols-[1.15fr_.85fr] lg:items-end lg:gap-14" : ""}`}>
+              <div className={`min-w-0 ${art ? "lg:pb-20" : ""}`}>
                 <p className="inline-flex rounded-sm border border-ivory/20 bg-ivory/5 px-3 py-1 font-heading text-[10px] font-semibold uppercase tracking-[0.14em] text-ivory/80">
                   {paper.topic ? `${paper.topic} white paper` : "White paper"}
                 </p>
