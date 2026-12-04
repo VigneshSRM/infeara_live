@@ -116,8 +116,10 @@ test("the contents sit above the article on a phone and tablet, beside it on a l
 test("a paper's picture is chosen by its slug, so another paper never shows this one's", () => {
   const art = present.paperArt(SLUG);
   assert.ok(art, "the IT outsourcing paper has art");
-  assert.equal(art.cover.src, "/white-papers/it-outsourcing-strategic-guide-2027-cover.webp");
-  assert.equal(art.cover.width / art.cover.height, 16 / 9);
+  assert.equal(art.cover.src, "/white-papers/it-outsourcing-strategic-guide-2027-team.webp");
+  // A landscape picture no wider than 16:9, so the hero column and the list stay balanced around it.
+  const ratio = art.cover.width / art.cover.height;
+  assert.ok(ratio >= 1 && ratio <= 16 / 9, `the cover is ${art.cover.width}x${art.cover.height}`);
   assert.ok(art.cover.alt.length > 20, "the picture has real alt text");
 
   assert.equal(present.paperArt("a-paper-nobody-has-drawn"), null);
@@ -187,9 +189,54 @@ test("every cover is a light WebP, and the size the page declares is the size of
     // A picture whose declared size is not its real size shifts the page when it loads, or is stretched.
     const real = webpSize(bytes);
     assert.deepEqual(real, { width: Number(width), height: Number(height) }, `${src}: the page declares ${width}x${height} but the file is ${real.width}x${real.height}`);
-    // The first cover was a 974 KB PNG as it came out of the image tool. A cover beside a headline does not need that.
+    // The picture tool hands over a PNG of 1 to 1.5 MB. A cover beside a headline does not need that.
     assert.ok(bytes.length <= 150 * 1024, `${src} is ${Math.round(bytes.length / 1024)} KB: keep a cover under 150 KB`);
   }
+});
+
+test("the cover's backdrop is the hero band's own colour, so the people seem to stand on the band", async (t) => {
+  // sharp ships with Next.js as an optional dependency; without it this check cannot read the picture.
+  let sharp;
+  try {
+    sharp = (await import("sharp")).default;
+  } catch {
+    t.skip("sharp is not installed");
+    return;
+  }
+  const band = /\.hero-surface\s*\{[^}]*background:\s*#([0-9a-fA-F]{6})/.exec(text("../app/globals.css"))?.[1];
+  assert.ok(band, "the hero band's colour is not in app/globals.css");
+  const want = [0, 2, 4].map((i) => parseInt(band.slice(i, i + 2), 16));
+
+  const art = present.paperArt(SLUG);
+  const { data, info } = await sharp(readFileSync(here(`../public${art.cover.src}`))).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  // Where nobody stands: the top rows, and the left and right edges down to 45% of the height. The bottom is where the
+  // people are cut off, so it is not sampled.
+  const points = [];
+  for (let x = 0; x < info.width; x += 16) points.push([x, 0], [x, 8]);
+  for (let y = 0; y < info.height * 0.45; y += 16) points.push([0, y], [info.width - 1, y]);
+  assert.ok(points.length > 100);
+
+  for (const [x, y] of points) {
+    const at = (y * info.width + x) * 3;
+    const got = [data[at], data[at + 1], data[at + 2]];
+    // A step of a few levels between the picture and the band shows as a faint box on some screens.
+    const off = Math.max(...got.map((v, i) => Math.abs(v - want[i])));
+    assert.ok(off <= 3, `at (${x}, ${y}) the picture is rgb(${got}) but the band is #${band}`);
+  }
+});
+
+test("a paper with a picture has no padding under the band: the people stand on its bottom edge, and the text keeps its own", () => {
+  const page = code("../app/white-papers/[slug]/page.tsx");
+  const hero = between(page, '<section className="hero-surface', "</section>");
+  // The band's bottom padding is given up only when there is a picture; a paper without one is laid out as before.
+  assert.match(hero, /pt-14 md:pt-20 \$\{art \? "" : "pb-14 md:pb-20"\}/);
+  assert.doesNotMatch(hero, /py-14 md:py-20/);
+  // From lg both columns sit on the bottom edge, and the text column carries the padding the band gave up.
+  assert.match(hero, /lg:items-end/);
+  assert.doesNotMatch(hero, /lg:items-center/);
+  assert.match(hero, /\$\{art \? "lg:pb-20" : ""\}/);
+  // The picture is a block, so no line-height gap opens between it and the edge.
+  assert.match(hero, /className="block h-auto w-full"/);
 });
 
 // ── Figure 1 ─────────────────────────────────────────────────────────────────────────────────────────────────────

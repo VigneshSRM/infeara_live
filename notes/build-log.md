@@ -1041,3 +1041,58 @@ declaration) each turned it red.
 - The paper's og:image and Twitter image: a shared link still shows the site-wide picture. Using the cover there means letting
   page metadata take an image, which is a separate change.
 - No second picture in the body. The paper's figure is text, and the request asked for one image.
+
+## 4 December 2026: the white paper's cover becomes a photograph of three people on the hero band's own colour
+
+**What was asked.** After PR #40 the owner looked at the live page and said the picture was "not a perfect design look-wise":
+a new image "with 3 IT outsourcing people and background plain with hero section colour". A first attempt in the same flat
+illustration style was offered as two options and the owner chose neither, writing "realistic human". The second round was
+photographic; the owner chose option 1. The previous cover (the cream illustration from #40) is deleted.
+
+**The people are AI-generated.** They are not Infeara staff, and nothing on the page says or suggests they are: the alt text only
+describes them ("Three smiling IT professionals standing together: ..."). Do not caption them as the team. If real photographs
+exist, they can replace this file (see the recipe below).
+
+**The retouch** (the source PNG, 1024 × 1024 and 1.5 MB, is not in the repository):
+
+- The photo had a studio vignette (about `#04577d` in the corners, `#2c76a5` around the people), so the backdrop cannot be
+  cut out by colour distance. It is keyed by its blue chroma instead: `min(b - r, 1.7 * (g - r))` is 100 to 130 on the backdrop and at most 10
+  on everything else in the picture (skin, white, grey, black, coral). That split 49% backdrop, 50.5% people and 0.4% edge pixels.
+- The 3,940 edge pixels are not just thresholded: each is placed on the line between the local backdrop colour and the local
+  person colour, and recomputed against the new backdrop, so hair has no blue halo. Checked against magenta and ivory as well as blue.
+- A brand logo on the left woman's laptop was painted out from the silver lid's own colours (the fill uses only lid pixels, so the
+  white cuff and the hand are not smeared into it).
+- Everything behind the people is exactly `#226192` (the colour of `.hero-surface`), cropped to 4:3 (1024 × 768) with 60 px above the
+  tallest head, saved as WebP at quality 88: 87,602 bytes. After encoding, 99.94% of the flat backdrop is still exactly that colour
+  and the worst pixel is 2 levels off.
+- To redo it for another photo: shoot or generate people on a plain blue, key and recompute as above, put `#226192` behind, cut at
+  the waist, encode WebP, keep it under 150 KB.
+
+**The layout** needed one change, because people cut off at the waist look sliced if the picture floats in the middle of a
+band. On `app/white-papers/[slug]/page.tsx` the band drops its bottom padding when the paper has a picture, both columns sit on
+the bottom edge from `lg` (`lg:items-end`), and the text column carries the 5rem the band gave up (`lg:pb-20`). On a phone the
+picture simply ends the band. A paper without a picture is laid out exactly as before (checked: 80 px at the top and bottom at
+1440 px, 56 px at 390). On `/white-papers` the featured picture lost its hairline border: it is a solid blue panel now.
+`lib/content/white-paper-presentation.ts` has the new file, alt text and size (1024 × 768).
+
+**Checked** on a production build against a stand-in database that returns the live title, summary, topic and headings (the
+paragraphs are filler, so the page's length and reading time differ from the live paper's):
+
+- The seam between picture and band: pixels just inside and just outside the picture's top, left and right edges are identical
+  (a step of 0) at 1440, 1024, 768 and 390 px, and the band reads `34,97,146` at each. The picture ends 1 px above the bottom of the
+  band at every width, which is the band's own hairline border.
+- Picture widths 272, 342, 576, 377 and 513 px on the paper page and 272, 342, 688, 396 and 540 px on the list (320, 390, 768, 1024, 1440); nothing is wider
+  than the screen. Held back for 1.5 s, the picture causes no layout shift (0 at 390 and 1440 px, on both pages).
+
+**Tests.** 424 (two more). One reads the picture with `sharp` (it ships with Next.js; the test skips itself if it is missing) and
+requires its top and side edges to be the colour that `app/globals.css` gives `.hero-surface`, to within 3 levels. If someone changes
+the hero colour, that test fails and the picture needs redoing. The other pins the bottom-edge layout. The test that fixed the
+ratio at 16:9 now only requires a landscape picture no wider than 16:9. Six deliberate breaks each turned the right test red
+(the unkeyed photo, a backdrop 6 levels too red, a changed band colour in the CSS, the old padding, `lg:items-center`, no `lg:pb-20`).
+
+**Left alone.**
+
+- The paper's og:image and Twitter image: a shared link still shows the site-wide picture. A 4:3 picture on a blue
+  backdrop would make a good share card; letting page metadata take an image is a separate change.
+- On `/white-papers` at 768 px the picture spans the whole column (688 px wide). That is the existing layout.
+- The black neckband headset on the left woman reads as a headset at the sizes it is shown; it was not retouched.

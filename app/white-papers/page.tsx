@@ -108,7 +108,7 @@ export default async function WhitePapersPage() {
                     alt={featuredArt.cover.alt}
                     width={featuredArt.cover.width}
                     height={featuredArt.cover.height}
-                    className="block h-auto w-full border border-navy/15"
+                    className="block h-auto w-full"
                   />
                 </figure>
               ) : null}
