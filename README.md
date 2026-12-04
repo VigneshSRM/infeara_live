@@ -930,6 +930,14 @@ name the sitemap) and that the home page's source says `index, follow`. Then ask
 to read the sitemap: add `https://www.infeara.com/sitemap.xml` in Google Search Console and in Bing
 Webmaster Tools. Both need the owner's own account, so that step cannot be done from the code.
 
+**Telling the search engines about changes (IndexNow).** On the live site, every admin save or delete of a page sends one
+IndexNow message naming the pages it touched (`lib/seo/indexnow.ts`, called from the admin actions), so Bing hears of an edit
+within minutes. The key file `public/d85c0aea66494d8e9684c361aa21d01f.txt` only proves the site is ours: it is not a page and
+Bing will not list it, so do not "request indexing" for it. `notes/indexnow.md` says how to see the messages arrive, what each
+answer means, and what to do if Bing Webmaster Tools reports a real page as "Blocked".
+The project's default address `infeara-live.vercel.app` forwards to `www.infeara.com` (a 308 in `next.config.ts`), so the site
+has one address; preview deployments keep their own.
+
 ## SEO audit fixes (21 November 2026)
 
 An online audit scored the site 67/100 provisionally. It had read only six pages and could not see

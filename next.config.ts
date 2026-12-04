@@ -24,6 +24,16 @@ const nextConfig: NextConfig = {
         destination: "https://www.infeara.com/:path*",
         permanent: true,
       },
+      // The project's default Vercel address serves the same pages as www. To a search engine that is a
+      // second copy of the site, and Bing's guidelines say to consolidate duplicates with a 301 (a canonical
+      // tag does not stand in for it). Exactly this host: a preview deployment has its own *.vercel.app
+      // address and has to stay reachable there.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "infeara-live\\.vercel\\.app" }],
+        destination: "https://www.infeara.com/:path*",
+        permanent: true,
+      },
       ...legacyRedirects,
     ];
   },

@@ -12,6 +12,14 @@ export const SITE_INDEXABLE = isIndexable({
   VERCEL_ENV: process.env.VERCEL_ENV,
 });
 
+/**
+ * The live site itself: open to search engines and the production deployment. A preview deployment or a
+ * developer's machine would be announcing the real site's addresses for pages that are not there yet, so
+ * IndexNow (lib/seo/indexnow-notify.ts) speaks only when this is true. It lives here, beside the rule it
+ * extends, because this is the one file that reads VERCEL_ENV (tests/indexing.test.mjs holds it to that).
+ */
+export const SITE_IS_LIVE = SITE_INDEXABLE && process.env.VERCEL_ENV === "production";
+
 export const site = {
   name: "Infeara Technologies",
   tagline: "The Way to Lead",
