@@ -9,6 +9,7 @@ import { SectionHeading } from "@/components/site/SectionHeading";
 import { SubserviceCard } from "@/components/site/SubserviceCard";
 import { SubserviceDiagram } from "@/components/site/SubserviceDiagram";
 import { subservicePath, type SubService } from "@/lib/content/subservice-model";
+import { lowerName } from "@/lib/content/names";
 import { SITE_URL } from "@/lib/site";
 import { serviceArea } from "@/lib/seo/service-area";
 
@@ -104,7 +105,7 @@ export function CloudSubservicePage({ service, related }: { service: SubService;
         </section>
         ) : null}
 
-        <CtaBand title={`Plan your ${service.name.toLowerCase()} engagement.`} body="Share your cloud environment, operating priorities and the outcome you want. We will agree a practical scope and next step." primary={{ label: "Talk to a cloud expert", href: "/contact" }} secondary={{ label: "Back to Cloud & Datacenter", href: "/services/cloud-datacenter" }} />
+        <CtaBand title={`Plan your ${lowerName(service.name)} engagement.`} body="Share your cloud environment, operating priorities and the outcome you want. We will agree a practical scope and next step." primary={{ label: "Talk to a cloud expert", href: "/contact" }} secondary={{ label: "Back to Cloud & Datacenter", href: "/services/cloud-datacenter" }} />
       </PageFrame>
     </>
   );

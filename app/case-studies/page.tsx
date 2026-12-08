@@ -28,6 +28,7 @@ export const metadata = pageMetadata({
 export default async function CaseStudiesPage() {
   const [studies, services] = await Promise.all([listCaseStudies(), listServices()]);
   const knownServices = new Set(services.map((service) => service.slug));
+  const serviceNames = Object.fromEntries(services.map((service) => [service.slug, service.name]));
   const hasRepresentative = studies.some((study) => study.kind === "representative");
   const hasClient = studies.some((study) => study.kind === "client");
 
@@ -109,7 +110,7 @@ export default async function CaseStudiesPage() {
                   <p className="mt-2 text-[0.9rem] leading-relaxed text-charcoal/80">{item.result}</p>
                 </div>
 
-                <CaseStudyServiceLinks slugs={item.services.filter((slug) => knownServices.has(slug))} />
+                <CaseStudyServiceLinks slugs={item.services.filter((slug) => knownServices.has(slug))} names={serviceNames} />
 
                 <Link href={`/case-studies/${item.slug}`} className="link-arrow mt-6">
                   Open this entry <span aria-hidden="true">→</span>

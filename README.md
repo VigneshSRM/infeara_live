@@ -448,8 +448,10 @@ tests pin it:
 - **Infeara is one of the ten because it meets the same criteria,** written in the same format and
   in alphabetical order, with the publisher's interest declared in the first section. It makes no
   certification, client or figure claim that its own FAQ says it will not make.
-- **The Infeara enquiry is separate**: the last section, "Talk to Infeara about managed IT", links to
-  the Managed IT service page and to `/contact`. The list itself contains only the ten outside links.
+- **The Infeara enquiry is separate**: the last section, "Talk to Infeara about managed IT", is a short
+  pointer. It links to the Managed IT page from inside a sentence ("its [managed IT services] page") and
+  to `/contact`, and it does not restate the service: the page describes it, so the guide stays
+  informational. The list itself contains only the ten outside links.
 - **Structured data.** Each blog post carries `BlogPosting` (schema.org's Article subtype for blog
   posts) with a headline, description, picture, author, publisher, dates (midnight India time, with
   the offset) and its address, and `BreadcrumbList` (Home, Blogs, the post) with absolute addresses.
@@ -458,6 +460,43 @@ tests pin it:
 
 It is dated 11 November 2026. Companies change, so re-check the list every few months (see the note),
 and change the dates in the post when you do.
+
+### Managed IT: the commercial landing page
+
+`/services/managed-it` is the page that sells the primary practice, and the one the Chennai guide
+points to. Two kinds of content make it up, and they are edited in different places:
+
+| What | Where it lives | How it changes |
+| :--- | :--- | :--- |
+| The service's own record: summary, introduction, the eight deliverables, outcomes, the nine questions, the search title and description | The database (`services`, slug `managed-it`) | Admin → Resources → Services |
+| **Scope** (systems managed, and what is outside the standard scope), **Delivery from Chennai** (remote first, onsite by arrangement, the facts at a glance, the monsoon planning note), **Industries we support**, **How support works** | Code: `lib/content/managed-it.ts` (the words), `components/site/ManagedItSections.tsx` (the layout) | A change to the code, then a pull request |
+
+- The four built sections come after the shared "Delivery model" block and before the questions
+  (`ServiceDetailPage` takes them as `after`; no other service page uses that slot).
+- **Industries are not typed in.** The page lists the sectors whose own page lists managed IT among its
+  services, so editing a sector in the admin changes this page within five minutes.
+- **The support model is written once**, in `lib/content/support-model.ts`: the four severities, the
+  escalation path and the monthly report. `/sla` and this page both read it. Response numbers are
+  deliberately absent from both: they are set per client in the service schedule.
+- **Every line restates something the site already says** (the service's questions, `/about`,
+  `/contact`, `/sla`), or something read from a named source: the Chennai planning note's monsoon season
+  and the December 2015 floods come from World Weather Attribution, and what December 2023 did to the city
+  from BBC News. There is no figure, client, certification or office.
+  `tests/managed-it-landing.test.mjs` pins all of it, and `npm run test:http` fails if any page claims an
+  office.
+- **What a visitor can still not read here** is what only the owner knows: the part of Chennai the team
+  visits at short notice, an onsite response commitment, languages, the sizes of organisation served. The
+  page says what is true today; add the rest under the heading it belongs to, once it is true.
+- Three small pieces of the record changed by migration, not by hand:
+  `supabase/migrations/20261208150000_managed_it_landing_page.sql` (made by
+  `scripts/generate-managed-it-landing-migration.mjs`; rollback in
+  `supabase/rollback/11-managed-it-landing-page-rollback.sql`). It rewrites the search description, one
+  question ("Where is managed IT delivered from?" became "Do you provide managed IT services in
+  Chennai?") and the guide's last section, and only while each still reads as it did on 8 December 2026,
+  so a page edited in the admin is left as the editor wrote it. The words are in
+  `managedItLanding` in `lib/content/copy-refresh.ts`, which the code fallback reads too.
+- A migration does not tell Bing, so the pages are announced the first time they are saved in the admin
+  (IndexNow, see `notes/indexnow.md`): open the page and the guide, press Save.
 
 ### Careers: open roles
 

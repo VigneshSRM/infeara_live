@@ -281,10 +281,11 @@ test("refreshServices and refreshSubservices apply the new wording and leave the
       const originalBody = seededOf(page).body;
       if (page.page === "top-10-managed-it-services-companies-in-chennai") {
         assert.match(result.body[2].paragraphs[19], /hybrid delivery model/i);
-        assert.match(result.body[5].paragraphs[1], /hybrid delivery model/i);
+        // The third pass (8 December 2026, tests/managed-it-landing.test.mjs) replaced the last section: it no longer
+        // restates the service, it points to the managed IT page from inside a sentence.
+        assert.deepEqual(result.body[5].paragraphs, [...refresh.managedItLanding.blog.to]);
         assert.doesNotMatch(JSON.stringify(result.body), /Delivery is remote by default/i);
         assert.equal(result.body[2].paragraphs.length, originalBody[2].paragraphs.length);
-        assert.equal(result.body[5].paragraphs.length, originalBody[5].paragraphs.length);
       } else {
         assert.deepEqual(result.body, originalBody);
       }
@@ -297,14 +298,22 @@ test("refreshServices and refreshSubservices apply the new wording and leave the
       assert.equal(result.seo.description, editorial.seoDescription, `${page.page}: refreshed search description`);
       for (const faq of editorial.extraFaqs) assert.ok(result.faqs.some((item) => item.question === faq.question), `${page.page}: appended FAQ`);
     } else {
-      assert.equal(result.seo.description, seededOf(page).seo.description, `${page.page}: the description should not change`);
+      // Only the managed IT page's description changed in the third pass; every other one is as seeded.
+      const landed = page.kind === "service" && page.page === refresh.managedItLanding.service.slug;
+      const expected = landed ? refresh.managedItLanding.service.seoDescription.to : seededOf(page).seo.description;
+      assert.equal(result.seo.description, expected, `${page.page}: the description should not change`);
     }
     assert.equal(result.name, seededOf(page).name, `${page.page}: the name (the page heading) should not change`);
     if (page.body) {
       assert.equal(result.intro, page.body.intro);
       assert.deepEqual(result.deliverables, page.body.deliverables);
       assert.deepEqual(result.outcomes, page.body.outcomes);
-      assert.deepEqual(result.faqs, page.body.faqs);
+      // The third pass rewords one question of the managed IT page; every other question is as refreshed.
+      const { from, to } = refresh.managedItLanding.service.faq;
+      const asRefreshed = page.kind === "service" && page.page === refresh.managedItLanding.service.slug
+        ? page.body.faqs.map((faq) => (faq.question === from.question ? { ...to } : faq))
+        : page.body.faqs;
+      assert.deepEqual(result.faqs, asRefreshed);
     } else {
       assert.equal(result.intro, editorial?.intro ?? seededOf(page).intro, `${page.page}: introduction should match its refresh or seed`);
       const expectedFaqs =

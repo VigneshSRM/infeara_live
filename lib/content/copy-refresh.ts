@@ -515,7 +515,10 @@ export function refreshFaqGroups(
 /** The seeded services with later SEO and delivery copy applied. Seed files stay unchanged. */
 export function refreshServices<T extends PageShape & { slug: string }>(list: readonly T[]): T[] {
   return list.map((item) => {
-    const copy = withServicePageContent(refreshed(item, pageFor("service", item.slug)), "service", item.slug);
+    const copy = withManagedItLanding(
+      withServicePageContent(refreshed(item, pageFor("service", item.slug)), "service", item.slug),
+      item.slug,
+    );
     if (item.slug !== "outsourcing-remote-support") return copy;
     return {
       ...copy,
@@ -598,7 +601,7 @@ export function refreshBlogPosts<
         "Compare 10 managed IT providers with a Chennai headquarters or operating base, including services, locations and official websites. Listed A to Z.",
     };
 
-    return { ...post, excerpt: updatedExcerpt, seo: updatedSeo, body };
+    return { ...post, excerpt: updatedExcerpt, seo: updatedSeo, body: withGuideLanding(body) };
   });
 }
 
@@ -877,4 +880,88 @@ for (const page of refreshedPages) {
     seoDescription: content.seoDescription,
     extraFaqs: content.extraFaqs,
   });
+}
+
+// ── Third pass, 8 December 2026: the managed IT page and the Chennai guide ──────────────────────
+//
+// An SEO review asked for the managed IT page to be the commercial landing page for "managed IT
+// services in Chennai", and for the Chennai guide to stay informational and point to it. The new
+// sections of the page (scope, delivery from Chennai, industries, support) are built in code
+// (lib/content/managed-it.ts, components/site/ManagedItSections.tsx). What lives in the database
+// changes in three small places, each written here as "from" and "to":
+//
+//   * the page's search description now says where the company is and who it serves;
+//   * one question, "Where is managed IT delivered from?", is asked the way people search for it;
+//   * the last section of the guide stops restating the service (the page does that) and links to it
+//     from inside a sentence.
+//
+// The "from" values are what the live database held on 8 December 2026; the migration
+// (scripts/generate-managed-it-landing-migration.mjs) changes a row only while it still holds them,
+// so a page or guide an editor has changed in the admin is left as the editor wrote it. The earlier
+// lists above are not touched: the migration generated from them has already run.
+
+export const managedItLanding = {
+  service: {
+    slug: "managed-it",
+    seoDescription: {
+      from: "Managed IT services from Infeara Technologies: monitoring, patching, backup verification, incident response and monthly reporting under agreed service levels.",
+      to: "Managed IT services in Chennai and across India: monitoring, patching, backup checks, incident response and monthly reports under written service levels.",
+    },
+    faq: {
+      from: {
+        question: "Where is managed IT delivered from?",
+        answer:
+          "Infeara operates from Chennai, Tamil Nadu. Our hybrid managed IT model combines remote monitoring, administration and support with onsite service whenever a task requires physical access, such as hardware replacement or cabling. Onsite work is planned around the client location and the agreed scope.",
+      },
+      to: {
+        question: "Do you provide managed IT services in Chennai?",
+        answer:
+          "Yes. Infeara operates from Chennai, Tamil Nadu, and provides managed IT to organisations in Chennai and across India. Our hybrid model combines remote monitoring, administration and support with onsite service whenever a task requires physical access, such as hardware replacement or cabling. Infeara is a virtual company with no public office address, so meetings take place online or at your site, and onsite work is planned around the client location and the agreed scope.",
+      },
+    },
+  },
+  blog: {
+    slug: "top-10-managed-it-services-companies-in-chennai",
+    heading: "Talk to Infeara about managed IT",
+    from: [
+      "If you would like to talk about managed IT for your organisation, Infeara offers it as its primary practice: monitoring, patching, backup and recovery verification, incident response and monthly reporting, under service levels agreed in writing.",
+      "Work starts with an assessment of what you already run, and nothing is changed during the assessment. Infeara uses a hybrid delivery model, combining remote management with onsite service when a task or project requires physical access, for organisations in Chennai and across India.",
+      "- [Read about Infeara's managed IT services](/services/managed-it)",
+      "- [Send an enquiry to Infeara](/contact)",
+      "This section is the publisher's own service enquiry. It is separate from the list above, which was made by the criteria in the second section.",
+    ],
+    to: [
+      "Infeara publishes this guide and also provides managed IT. What its service covers and leaves out, how support works and how the work is delivered from Chennai are set out on its [managed IT services](/services/managed-it) page. Judge Infeara from that page, as you would judge any provider from its own site.",
+      "To ask about managed IT for your organisation, [send an enquiry to Infeara](/contact).",
+      "This section is the publisher's own service enquiry. It is separate from the list above, which was made by the criteria in the second section.",
+    ],
+  },
+} as const;
+
+/** The managed IT page's search description and one question, where they still read as they did. */
+function withManagedItLanding<T extends { faqs: { question: string; answer: string }[]; seo: { title: string; description: string } }>(
+  item: T,
+  slug: string,
+): T {
+  if (slug !== managedItLanding.service.slug) return item;
+  const { seoDescription, faq } = managedItLanding.service;
+  return {
+    ...item,
+    seo: item.seo.description === seoDescription.from ? { ...item.seo, description: seoDescription.to } : item.seo,
+    faqs: item.faqs.map((entry) =>
+      entry.question === faq.from.question && entry.answer === faq.from.answer ? { ...faq.to } : entry,
+    ),
+  };
+}
+
+/** The guide's last section, while it still reads as it did. */
+function withGuideLanding<S extends { heading: string; paragraphs: string[] }>(sections: S[]): S[] {
+  const { heading, from, to } = managedItLanding.blog;
+  return sections.map((section) =>
+    section.heading === heading &&
+    section.paragraphs.length === from.length &&
+    section.paragraphs.every((line, index) => line === from[index])
+      ? { ...section, paragraphs: [...to] }
+      : section,
+  );
 }

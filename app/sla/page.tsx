@@ -8,6 +8,7 @@ import { Figure } from "@/components/site/Figure";
 import { Schematic } from "@/components/site/Schematic";
 import { pageMetadata } from "@/lib/metadata";
 import { company } from "@/lib/content/site";
+import { escalationSteps, monthlyReport, severities } from "@/lib/content/support-model";
 
 export const metadata = pageMetadata({
   title: "IT Support Model & Service Levels",
@@ -15,33 +16,6 @@ export const metadata = pageMetadata({
     "How Infeara defines support hours, incident severity, escalation, reporting and client duties. Response targets are agreed in each service schedule.",
   path: "/sla",
 });
-
-const severities = [
-  {
-    level: "Priority 1",
-    label: "Critical",
-    definition: "A business-critical system is unavailable, or an active security incident is affecting operations.",
-    response: "Immediate triage during contracted hours, with all available resource assigned and updates at agreed intervals until service is restored.",
-  },
-  {
-    level: "Priority 2",
-    label: "Major",
-    definition: "A critical system is severely degraded, or a group of users cannot perform essential work.",
-    response: "Triage at notification, workaround pursued first, resolution target agreed and recorded in the ticket.",
-  },
-  {
-    level: "Priority 3",
-    label: "Standard",
-    definition: "An individual user or non-critical system is affected, with a reasonable workaround available.",
-    response: "Handled in severity order during contracted hours, with the target stated in the service schedule.",
-  },
-  {
-    level: "Priority 4",
-    label: "Request",
-    definition: "A change, advisory question, procurement request or scheduled task.",
-    response: "Planned and scheduled, with an owner and a date agreed before work starts.",
-  },
-];
 
 // The header menu lists the sub-services published in the admin, so refresh it like the other public pages.
 export const revalidate = 300;
@@ -144,12 +118,7 @@ export default function SlaPage() {
             />
 
             <ol className="mt-9 space-y-5">
-              {[
-                { title: "First-line engineer", detail: "Acknowledges, classifies and starts diagnosis." },
-                { title: "Service owner", detail: "Informed on Priority 1 and on any incident breaching its target." },
-                { title: "Engineering lead", detail: "Engaged when the fix needs design or cross-discipline work." },
-                { title: "Management review", detail: "A joint review with the client when a target is missed or a risk changes." },
-              ].map((item, index) => (
+              {escalationSteps.map((item, index) => (
                 <li key={item.title} className="flex gap-4 border-t border-navy/10 pt-5">
                   <span className="font-display text-sm text-blue">{String(index + 1).padStart(2, "0")}</span>
                   <div>
@@ -178,14 +147,7 @@ export default function SlaPage() {
             />
 
             <div className="mt-8 grid gap-x-8 gap-y-4 sm:grid-cols-2">
-              {[
-                "Incidents by severity and status",
-                "Response and resolution against target",
-                "Patch compliance and exceptions",
-                "Backup completion and restore tests",
-                "Changes completed and planned",
-                "Open risks and recommended sequence",
-              ].map((item) => (
+              {monthlyReport.map((item) => (
                 <p key={item} className="border-t border-navy/10 pt-3 text-[0.88rem] leading-relaxed text-charcoal/75">
                   {item}
                 </p>
