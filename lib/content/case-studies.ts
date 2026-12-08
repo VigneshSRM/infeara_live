@@ -41,9 +41,14 @@ export function caseStudyLabel(study: Pick<CaseStudy, "kind" | "clientName">): s
   return study.kind === "client" && study.clientName ? `Client: ${study.clientName}` : caseStudyKindLabel[study.kind];
 }
 
-/** "managed-it" becomes "managed it"; the page shows it as a link label. */
+/**
+ * The label of a service link when the service's own name is not to hand: "managed-it" becomes
+ * "Managed IT", "ai-automations" becomes "AI automations". (It used to be "managed it", which reads as
+ * the pronoun, and it is the anchor text of a link to the page that sells the service.)
+ */
 export function serviceLinkLabel(slug: string): string {
-  return slug.replace(/-/g, " ");
+  const words = slug.split("-").map((word) => (word === "it" || word === "ai" ? word.toUpperCase() : word));
+  return words.join(" ").replace(/^./, (first) => first.toUpperCase());
 }
 
 export const caseStudies: CaseStudy[] = [

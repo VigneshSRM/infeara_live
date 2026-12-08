@@ -57,9 +57,19 @@ function grantsOf(list) {
 
 // ── The files ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-test("the migration, its rollback and its paste-ready copy all exist, and the migration sorts last", () => {
+test("the migration, its rollback and its paste-ready copy all exist, and nothing sorted after it changes access", () => {
   for (const path of [MIGRATION, ROLLBACK, APPLY]) assert.ok(existsSync(here(path)), `${path} is missing`);
-  assert.equal(migrationFiles.at(-1).name, "20261204200000_close_unused_api_access.sql", "a newer migration exists: re-check that none of it re-opens what this closes");
+  const name = "20261204200000_close_unused_api_access.sql";
+  assert.ok(migrationFiles.some((file) => file.name === name), `${name} is missing`);
+  // A newer migration is allowed (content changes are). One that grants, revokes, adds a table or function, or touches a
+  // policy could re-open what this closes, so it fails here until someone has decided who may call or read what it adds.
+  for (const { name: later, sql } of migrationFiles.filter((file) => file.name > name)) {
+    assert.doesNotMatch(
+      sqlCode(sql),
+      /\b(grant|revoke|create policy|alter policy|drop policy|create table|create (?:or replace )?function|alter default privileges)\b/i,
+      `${later} is newer than the migration that closes the Data API: it must not change access (see this file's header)`,
+    );
+  }
 });
 
 test("the paste-ready file is exactly the script, wrapped as one statement, and it is committed", () => {

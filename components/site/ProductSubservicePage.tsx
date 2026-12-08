@@ -8,6 +8,7 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { SubserviceDiagram } from "@/components/site/SubserviceDiagram";
 import { parentBySlug, subservicePath, type SubService } from "@/lib/content/subservice-model";
+import { lowerName } from "@/lib/content/names";
 import { SITE_URL } from "@/lib/site";
 import { serviceArea } from "@/lib/seo/service-area";
 
@@ -116,7 +117,7 @@ export function ProductSubservicePage({ service, related }: { service: SubServic
         </section>
         ) : null}
 
-        <CtaBand title={`Plan your ${service.name.toLowerCase()} engagement.`} body="Tell us about the users, systems and outcomes you need. We will agree a practical scope and next step." primary={{ label: "Talk to our team", href: "/contact" }} secondary={{ label: `Back to ${parentName}`, href: parentHref }} />
+        <CtaBand title={`Plan your ${lowerName(service.name)} engagement.`} body="Tell us about the users, systems and outcomes you need. We will agree a practical scope and next step." primary={{ label: "Talk to our team", href: "/contact" }} secondary={{ label: `Back to ${parentName}`, href: parentHref }} />
       </PageFrame>
     </>
   );

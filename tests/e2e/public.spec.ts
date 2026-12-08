@@ -249,7 +249,13 @@ test("the Infeara enquiry is its own section, apart from the list, with a servic
   await page.goto(`/blogs/${chennaiList!.slug}`);
 
   const cta = page.locator("article section", { has: page.getByRole("heading", { name: "Talk to Infeara about managed IT" }) });
-  await expect(cta.getByRole("link", { name: "Read about Infeara's managed IT services" })).toHaveAttribute("href", "/services/managed-it");
+  // The link to the page sits inside a sentence, in the words that say what the page is. No bullet is a bare call to action.
+  const service = cta.getByRole("link", { name: "managed IT services" });
+  await expect(service).toHaveAttribute("href", "/services/managed-it");
+  await expect(cta.locator("p", { has: page.getByRole("link", { name: "managed IT services" }) })).toContainText(
+    "Infeara publishes this guide and also provides managed IT.",
+  );
+  await expect(cta.locator("li")).toHaveCount(0);
   await expect(cta.getByRole("link", { name: "Send an enquiry to Infeara" })).toHaveAttribute("href", "/contact");
   await expect(cta.locator('a[href^="https://"]')).toHaveCount(0);
 
@@ -259,6 +265,77 @@ test("the Infeara enquiry is its own section, apart from the list, with a servic
 
   await cta.getByRole("link", { name: "Send an enquiry to Infeara" }).click();
   await expect(page).toHaveURL(/\/contact$/);
+});
+
+test("the managed IT page sets out scope, delivery from Chennai, industries and support", async ({ page }) => {
+  await page.goto("/services/managed-it");
+  await expect(page.locator("h1")).toHaveText("Managed IT Services");
+
+  const headings = page.locator("main h2");
+  for (const name of [
+    "What is covered, and what is not.",
+    "Remote first. Onsite when a task needs physical access.",
+    "Industries we support.",
+    "How support works.",
+  ]) {
+    await expect(headings.filter({ hasText: name })).toHaveCount(1);
+  }
+
+  // Scope: what is managed, what is not, and a link to the steps.
+  const scope = page.locator("#scope");
+  await expect(scope.getByRole("heading", { name: "Systems we manage" })).toBeVisible();
+  await expect(scope.getByRole("heading", { name: "Outside the standard scope" })).toBeVisible();
+  await expect(scope).toContainText("Statutory audit, legal or regulatory advice");
+  await expect(scope.getByRole("link", { name: "approach page" })).toHaveAttribute("href", "/approach");
+
+  // Delivery: remote first, no office, the hours, and the two outside sources opening safely.
+  const delivery = page.locator("#delivery");
+  await expect(delivery).toContainText("None. We are a virtual company, so we meet online or at your site.");
+  await expect(delivery).toContainText("Monday to Saturday, 09:00–18:00 IST");
+  await expect(delivery).toContainText("The city flooded badly in December 2015");
+  const sources = delivery.locator('a[href^="https://"]');
+  await expect(sources).toHaveCount(2);
+  for (const link of await sources.all()) {
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", /noopener/);
+    await expect(link).toHaveCSS("text-decoration-line", "underline");
+  }
+
+  // Industries: pages that exist, and the way to the rest.
+  const industries = page.locator("#industries");
+  expect(await industries.locator('a[href^="/industries/"]').count()).toBeGreaterThanOrEqual(4);
+  await expect(industries.getByRole("link", { name: /All industries/ })).toHaveAttribute("href", "/industries");
+
+  // Support: the four severities, the same ones as on the SLA page, and the way to the full model.
+  const support = page.locator("#support");
+  for (const level of ["Priority 1", "Priority 2", "Priority 3", "Priority 4"]) {
+    await expect(support.getByText(level, { exact: true })).toBeVisible();
+  }
+  await expect(support).toContainText("They are not published here because they differ by contract.");
+  await expect(support.getByRole("link", { name: /Read the full support model/ })).toHaveAttribute("href", "/sla");
+
+  // One invitation after the detail, to the enquiry form.
+  await expect(page.getByRole("link", { name: "Ask about an assessment" })).toHaveAttribute("href", "/contact");
+
+  // The reworded question is on the page.
+  await expect(page.locator("summary", { hasText: "Do you provide managed IT services in Chennai?" })).toBeVisible();
+});
+
+test("the managed IT page says 'managed IT', never 'managed it', and nothing runs off the side of a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/services/managed-it");
+  await expect(page.locator("main")).toContainText("Talk to us about managed IT.");
+  await expect(page.locator("main")).toContainText("How managed IT is structured at Infeara");
+  await expect(page.locator("main")).not.toContainText(/\bmanaged it\b/);
+
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBe(0);
+});
+
+test("a case study links to the managed IT page with the service's name as the link text", async ({ page }) => {
+  await page.goto("/case-studies/taking-over-an-undocumented-server-estate");
+  await expect(page.locator('main a[href="/services/managed-it"]').first()).toHaveText("Managed IT Services");
+  await expect(page.locator("main")).not.toContainText(/\bmanaged it\b/);
 });
 
 test("the Chennai list carries Article and BreadcrumbList data with absolute addresses", async ({ page }) => {

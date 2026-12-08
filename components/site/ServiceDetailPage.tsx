@@ -9,6 +9,7 @@ import { PageFrame } from "@/components/site/PageFrame";
 import { Schematic } from "@/components/site/Schematic";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { relatedServices } from "@/lib/content";
+import { lowerName } from "@/lib/content/names";
 import type { Service } from "@/lib/content/types";
 import { SITE_URL } from "@/lib/site";
 import { serviceArea } from "@/lib/seo/service-area";
@@ -32,8 +33,20 @@ function serviceSchema(service: Service) {
   };
 }
 
-/** Shared visual sections; each service has its own explicit route and metadata. */
-export async function ServiceDetailPage({ service, children }: { service: Service; children?: ReactNode }) {
+/**
+ * Shared visual sections; each service has its own explicit route and metadata. `children` sit between
+ * the overview and the delivery model; `after` sits between the delivery model and the questions, for a
+ * page (managed IT) that adds its own detail once the shared promise has been made.
+ */
+export async function ServiceDetailPage({
+  service,
+  children,
+  after,
+}: {
+  service: Service;
+  children?: ReactNode;
+  after?: ReactNode;
+}) {
   const related = await relatedServices(service);
   const variant = schematicVariants[(service.order - 1) % schematicVariants.length];
   const crumbs = [
@@ -124,7 +137,7 @@ export async function ServiceDetailPage({ service, children }: { service: Servic
               variant={variant}
               layout="wide"
               label={service.figure.label}
-              caption={`How ${service.shortName.toLowerCase()} is structured at Infeara: defined stages, recorded decisions and a clear handover between them.`}
+              caption={`How ${lowerName(service.shortName)} is structured at Infeara: defined stages, recorded decisions and a clear handover between them.`}
             />
             <div>
               <SectionHeading
@@ -149,6 +162,8 @@ export async function ServiceDetailPage({ service, children }: { service: Servic
             </div>
           </div>
         </section>
+
+        {after}
 
         <section className="bg-ivory py-20 md:py-28">
           <div className="shell grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
@@ -194,7 +209,7 @@ export async function ServiceDetailPage({ service, children }: { service: Servic
         ) : null}
 
         <CtaBand
-          title={`Talk to us about ${service.shortName.toLowerCase()}.`}
+          title={`Talk to us about ${lowerName(service.shortName)}.`}
           body="We will ask what you operate today, what is failing and what needs to change, then tell you whether we can help."
           primary={{ label: "Request a consultation", href: "/contact" }}
           secondary={{ label: "See the support model", href: "/sla" }}

@@ -60,6 +60,7 @@ export default async function CaseStudyPage({ params }: Props) {
 
   const services = await listServices();
   const known = new Set(services.map((service) => service.slug));
+  const serviceNames = Object.fromEntries(services.map((service) => [service.slug, service.name]));
   const crumbs = [
     { label: "Case studies", href: "/case-studies" },
     { label: study.title, href: `/case-studies/${study.slug}` },
@@ -114,7 +115,7 @@ export default async function CaseStudyPage({ params }: Props) {
                 <p className="mt-4 text-[1rem] leading-[1.75] text-charcoal/80">{study.result}</p>
               </section>
 
-              <CaseStudyServiceLinks slugs={study.services.filter((item) => known.has(item))} />
+              <CaseStudyServiceLinks slugs={study.services.filter((item) => known.has(item))} names={serviceNames} />
             </div>
 
             <aside className="space-y-6">

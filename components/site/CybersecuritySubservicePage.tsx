@@ -7,6 +7,7 @@ import { Figure } from "@/components/site/Figure";
 import { PageFrame } from "@/components/site/PageFrame";
 import { SectionHeading } from "@/components/site/SectionHeading";
 import { subservicePath, type SubService } from "@/lib/content/subservice-model";
+import { lowerName } from "@/lib/content/names";
 import { SITE_URL } from "@/lib/site";
 import { serviceArea } from "@/lib/seo/service-area";
 
@@ -95,7 +96,7 @@ export function CybersecuritySubservicePage({ service }: { service: SubService }
         </section>
 
         <CtaBand
-          title={`Plan your ${service.name.toLowerCase()} engagement.`}
+          title={`Plan your ${lowerName(service.name)} engagement.`}
           body="Share the systems, question or concern you want to address. We will confirm an appropriate scope, approach and next step."
           primary={{ label: "Talk to a security expert", href: "/contact" }}
           secondary={{ label: "Back to Cybersecurity", href: "/services/cybersecurity" }}
