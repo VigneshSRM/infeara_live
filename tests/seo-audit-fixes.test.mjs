@@ -354,7 +354,8 @@ test("the code fallback reads through the refresh, and the seeded lists are not 
   assert.ok(index.includes("const codeBlogs = refreshBlogPosts(codeBlogPosts);"));
   assert.ok(index.includes("return sortNewestFirst(codeBlogs);"));
   assert.ok(index.includes("return codeBlogs.find((post) => post.slug === slug) ?? null;"));
-  assert.ok(index.includes("const codeServices = refreshServices(services);"));
+  // The managed IT page's added question (seo-followups.ts) is applied on top of the refresh, still before anything reads the list.
+  assert.ok(index.includes("const codeServices = refreshServices(services).map(withSupportFaq);"));
   assert.ok(index.includes("return refreshFaqGroups(faqGroups);"));
   assert.ok(index.includes("return [...codeServices].sort((a, b) => a.order - b.order);"));
   assert.ok(index.includes("return codeServices.find((service) => service.slug === slug) ?? null;"));
@@ -817,13 +818,13 @@ test("every core and focused service schema declares the verified Chennai-to-Ind
 });
 
 
-test("cybersecurity and infrastructure hubs expose visible FAQ content with matching FAQPage schema", () => {
+test("cybersecurity and infrastructure hubs expose their questions as visible FAQ content", () => {
+  // The FAQPage markup that used to sit beside this list was removed on 14 December 2026: Google no longer
+  // shows FAQ rich results (tests/seo-aeo-report.test.mjs). The visible questions and answers stay.
   const cyber = text("app/services/cybersecurity/page.tsx");
-  assert.match(cyber, /faqSchema\(service\.faqs\)/);
   assert.match(cyber, /<FaqList items=\{service\.faqs\}/);
 
   const infrastructure = text("app/services/it-infrastructure/page.tsx");
-  assert.match(infrastructure, /faqSchema\(service\.faqs\)/);
   assert.match(infrastructure, /<FaqList items=\{service\.faqs\}/);
 });
 

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumbs, breadcrumbSchema } from "@/components/site/Breadcrumbs";
 import { CtaBand } from "@/components/site/CtaBand";
-import { FaqList, faqSchema } from "@/components/site/FaqList";
+import { FaqList } from "@/components/site/FaqList";
 import { Figure } from "@/components/site/Figure";
 import { PageFrame } from "@/components/site/PageFrame";
 import { Schematic } from "@/components/site/Schematic";
@@ -57,7 +57,6 @@ export async function ServiceDetailPage({
   return (
     <>
       <JsonLd data={serviceSchema(service)} />
-      <JsonLd data={faqSchema(service.faqs)} />
       <JsonLd data={breadcrumbSchema(crumbs)} />
 
       <PageFrame>

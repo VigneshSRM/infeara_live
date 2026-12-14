@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { JsonLd } from "@/components/seo/JsonLd";
 import { PageFrame } from "@/components/site/PageFrame";
 import { PageHero } from "@/components/site/PageHero";
 import { figureImage } from "@/lib/site-images";
 import { CtaBand } from "@/components/site/CtaBand";
-import { FaqList, faqSchema } from "@/components/site/FaqList";
+import { FaqList } from "@/components/site/FaqList";
 import { Figure } from "@/components/site/Figure";
 import { Schematic } from "@/components/site/Schematic";
 import { SectionHeading } from "@/components/site/SectionHeading";
@@ -22,12 +21,9 @@ export const metadata = pageMetadata({
 
 export default async function FaqPage() {
   const faqGroups = await listFaqGroups();
-  const all = faqGroups.flatMap((group) => group.items);
 
   return (
     <>
-      <JsonLd data={faqSchema(all)} />
-
       <PageFrame>
         <PageHero
         image={figureImage(1)}

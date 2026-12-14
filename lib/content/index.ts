@@ -4,9 +4,10 @@ import { openRoles as codeOpenRoles, type Role } from "./careers";
 import { caseStudies as codeCaseStudies, type CaseStudy } from "./case-studies";
 import { refreshBlogPosts, refreshFaqGroups, refreshServices } from "./copy-refresh";
 import { industries, industryBySlug } from "./industries";
-import { insightBySlug, insights } from "./insights";
+import { insights } from "./insights";
 import { faqGroups } from "./faqs";
 import { legalBySlug, legalDocuments } from "./legal";
+import { withInsightFollowups, withSupportFaq } from "./seo-followups";
 import { services } from "./services";
 import {
   dbBlogPost,
@@ -46,7 +47,11 @@ import { whitePapers as codeWhitePapers, type WhitePaper } from "./white-papers"
 
 // The services as seeded, with the wording that changed afterwards applied (copy-refresh.ts), so the
 // fallback below matches the database once its migration has run.
-const codeServices = refreshServices(services);
+const codeServices = refreshServices(services).map(withSupportFaq);
+
+// The three guides that shipped with the site, with the contextual links added after the SEO/AEO report of
+// 13 December 2026 (seo-followups.ts), so the fallback reads like the database once its migration has run.
+const codeInsights = withInsightFollowups(insights);
 
 export async function listServices(): Promise<Service[]> {
   const result = await dbServices();
@@ -75,13 +80,13 @@ export async function getIndustry(slug: string): Promise<Industry | null> {
 export async function listInsights(): Promise<Insight[]> {
   const result = await dbInsights();
   if (result.ok) return result.data;
-  return [...insights].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  return [...codeInsights].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }
 
 export async function getInsight(slug: string): Promise<Insight | null> {
   const result = await dbInsight(slug);
   if (result.ok) return result.data;
-  return insightBySlug(slug) ?? null;
+  return codeInsights.find((insight) => insight.slug === slug) ?? null;
 }
 
 export async function listFaqGroups(): Promise<{ title: string; intro: string; items: Faq[] }[]> {

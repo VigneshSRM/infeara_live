@@ -2,7 +2,7 @@ import Link from "next/link";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbSchema, Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { CtaBand } from "@/components/site/CtaBand";
-import { FaqList, faqSchema } from "@/components/site/FaqList";
+import { FaqList } from "@/components/site/FaqList";
 import { Figure } from "@/components/site/Figure";
 import { PageFrame } from "@/components/site/PageFrame";
 import { SectionHeading } from "@/components/site/SectionHeading";
@@ -33,7 +33,6 @@ export function CybersecuritySubservicePage({ service }: { service: SubService }
   return (
     <>
       <JsonLd data={schema} />
-      <JsonLd data={faqSchema(service.faqs)} />
       <JsonLd data={breadcrumbSchema(crumbs)} />
       <PageFrame>
         <section className="hero-surface border-b border-ivory/10">

@@ -131,7 +131,7 @@ export default async function InsightEditorPage({
                 />
               </Panel>
 
-              <Panel title="Body" description="One block per heading. Paragraphs are split on blank lines or newlines.">
+              <Panel title="Body" description="One block per heading. Each line is a paragraph. Start a line with “- ” for a bullet or “### ” for a sub-heading, write [text](https://example.com) for a link (a path such as /contact for a page on this site) and **text** for bold.">
                 <Repeater
                   name="body"
                   label="Sections"

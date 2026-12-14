@@ -422,12 +422,15 @@ test("every public page starts with a skip link that leads to its main content",
   }
 });
 
+// The questions a page shows: the <h3> inside each <summary> of its FAQ list (components/site/FaqList.tsx).
+// They are not repeated as FAQPage structured data, which Google no longer shows (tests/seo-aeo-report.test.mjs).
+const faqQuestionsOf = (html) =>
+  [...html.matchAll(/<summary[^>]*>\s*<h3[^>]*>([\s\S]*?)<\/h3>/g)].map((match) =>
+    decodeEntities(match[1].replace(/<[^>]+>/g, "")).trim().toLowerCase(),
+  );
+
 test("no question is asked on the home page and on a service page", async () => {
-  const questionsOf = (html) =>
-    [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)]
-      .map((match) => JSON.parse(match[1]))
-      .filter((data) => data["@type"] === "FAQPage")
-      .flatMap((data) => data.mainEntity.map((entry) => entry.name.trim().toLowerCase()));
+  const questionsOf = faqQuestionsOf;
 
   const home = questionsOf(await (await fetch(`${baseURL}/`)).text());
   assert.ok(home.length >= 6, `the home page lists ${home.length} questions`);
@@ -436,6 +439,39 @@ test("no question is asked on the home page and on a service page", async () => 
     for (const question of own) assert.ok(!home.includes(question), `"${question}" is on the home page and on ${path}`);
     assert.equal(new Set(own).size, own.length, `${path} repeats a question`);
   }
+});
+
+test("no public page emits FAQPage structured data (Google no longer shows FAQ rich results)", async () => {
+  for (const path of publicRoutes) {
+    const html = await (await fetch(`${baseURL}${path}`)).text();
+    const types = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((match) => JSON.parse(match[1])["@type"]);
+    assert.ok(!types.includes("FAQPage"), `${path} carries FAQPage data`);
+    assert.ok(types.includes("Organization") && types.includes("WebSite"), `${path} lost its Organization and WebSite data`);
+    assert.equal(new Set(types).size, types.length, `${path} repeats a structured data type: ${types.join(", ")}`);
+  }
+});
+
+test("the guides link to the service pages from inside their text, as links a reader can click", async () => {
+  const articleOf = async (path) => {
+    const html = await (await fetch(`${baseURL}${path}`)).text();
+    return html.slice(html.indexOf("<article"), html.indexOf("</article>"));
+  };
+  const hint = "If this is the live database, run supabase/migrations/20261214120000_seo_aeo_followups.sql after deploying this code";
+
+  const covers = await articleOf("/insights/what-managed-it-actually-covers");
+  assert.match(covers, /<a [^>]*href="\/services\/managed-it"[^>]*>managed IT services/, `no link to the managed IT page in the text. ${hint}`);
+
+  const backup = await articleOf("/insights/a-backup-is-not-a-recovery-plan");
+  assert.match(backup, /<a [^>]*href="\/services\/cloud-datacenter\/cloud-disaster-recovery-business-continuity"/, `no link to the disaster recovery page. ${hint}`);
+  assert.match(backup, /recovery point objective \(RPO\)/, `the guide does not name RPO and RTO. ${hint}`);
+  assert.match(backup, /<a [^>]*href="https:\/\/csrc\.nist\.gov\/pubs\/sp\/800\/34\/r1\/upd1\/final"[^>]*rel="noopener noreferrer"/, "the NIST link is external and says so");
+
+  const cloud = await articleOf("/insights/three-questions-before-a-cloud-migration");
+  assert.match(cloud, /<a [^>]*href="\/services\/cloud-datacenter"[^>]*>cloud and datacenter services/, `no link to the cloud page in the text. ${hint}`);
+
+  // The page that sells the service answers the question people ask first.
+  const managed = await (await fetch(`${baseURL}/services/managed-it`)).text();
+  assert.ok(faqQuestionsOf(managed).includes("what is the difference between it support and managed it services?"), `the managed IT page does not ask the IT support question. ${hint}`);
 });
 
 test("the thin pages are full pages", async () => {
@@ -454,8 +490,8 @@ test("the thin pages are full pages", async () => {
     const html = await (await fetch(`${baseURL}${path}`)).text();
     const count = wordsOnPage(html);
     assert.ok(count >= minimum, `${path} has ${count} words, expected at least ${minimum}. If this is the live database, run supabase/apply/07-seo-audit-copy.sql`);
-    const faq = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map((m) => JSON.parse(m[1])).find((d) => d["@type"] === "FAQPage");
-    assert.ok((faq?.mainEntity.length ?? 0) >= questions, `${path} lists ${faq?.mainEntity.length} questions`);
+    const shown = faqQuestionsOf(html).length;
+    assert.ok(shown >= questions, `${path} shows ${shown} questions, expected at least ${questions}`);
   }
 });
 

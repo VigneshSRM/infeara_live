@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { JsonLd } from "@/components/seo/JsonLd";
 import { CtaBand } from "@/components/site/CtaBand";
-import { FaqList, faqSchema } from "@/components/site/FaqList";
+import { FaqList } from "@/components/site/FaqList";
 import { Figure } from "@/components/site/Figure";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
@@ -120,8 +119,6 @@ export default async function HomePage() {
 
   return (
     <>
-      <JsonLd data={faqSchema(selectedFaqs)} />
-
       <SkipLink />
       <Header />
 

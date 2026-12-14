@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireEditor, requireStaff } from "@/lib/auth/dal";
+import { unsafeBlogLinks } from "@/lib/content/blogs";
 import type { ContentChange } from "@/lib/seo/indexnow";
 import { announceChange } from "@/lib/seo/indexnow-notify";
 import { createClient } from "@/lib/supabase/server";
@@ -17,6 +18,7 @@ import {
   rows,
   str,
 } from "./forms";
+import { blogLinkProblem } from "./resource-validation";
 import type { ActionState } from "./types";
 
 function refresh(paths: string[], change?: ContentChange) {
@@ -216,6 +218,11 @@ export async function saveInsight(_state: ActionState, formData: FormData): Prom
   const body = rows<{ heading: string; paragraphs: string }>(formData, "body")
     .filter((row) => row.heading)
     .map((row) => ({ heading: row.heading, paragraphs: lines(row.paragraphs ?? "") }));
+
+  // A guide's text is read with the same conventions as a blog post's, so an address that is not http(s) or a path on
+  // this site is refused here rather than saved as plain text.
+  const linkProblem = blogLinkProblem(unsafeBlogLinks(body.flatMap((section) => section.paragraphs)));
+  if (linkProblem) return { error: linkProblem };
 
   const payload = {
     title: str(formData, "title"),
