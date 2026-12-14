@@ -4,7 +4,8 @@ Written 14 December 2026. The report covers 15 November to 12 December, says "no
 what its author could not see (the URL lists behind the Search Console counts, live robots and canonical checks,
 Core Web Vitals, structured-data validation). This note checks every item against the code, a production build, the
 live public pages and the live database (read-only), gives each one status, and records what was changed and how it
-was tested. Nothing was written to the live database, deployed or published.
+was tested. Nothing was written to the live database, deployed or published. Row 10 was updated later on 14 December,
+when the owner sent the Search Console list behind it.
 
 Each row of the table has exactly one of five statuses:
 
@@ -17,7 +18,7 @@ Each row of the table has exactly one of five statuses:
 
 No ranking, click-through or indexing change is promised by any row. Search Console shows what happens, in two to four weeks.
 
-The 41 items: 11 confirmed and fixed, 7 confirmed but not fixed, 7 already resolved, 6 not reproducible, 10 that need the owner or an outside account.
+The 41 items: 11 confirmed and fixed, 8 confirmed but not fixed, 7 already resolved, 6 not reproducible, 9 that need the owner or an outside account.
 
 ## How it was checked
 
@@ -45,7 +46,7 @@ The 41 items: 11 confirmed and fixed, 7 confirmed but not fixed, 7 already resol
 | 7 | Sitemap content: XML, canonical, status, indexability, robots line | `app/sitemap.ts`, `app/robots.ts` | All 64 local addresses answer 200, name themselves as canonical (https, www), carry no `noindex` and no `X-Robots-Tag`, and do not redirect. The three pages that do say `noindex` (`/thank-you`, `/admin/login`, `/white-papers` while it is empty) are not listed. The live `robots.txt` names the sitemap and has no `Disallow` | None found | None | Medium | Not reproducible |
 | 8 | Accurate `lastmod` | `app/sitemap.ts`, `lib/seo/schema.ts` | 10 of the 68 addresses have `lastmod` (the publish day); the other 58 have none on purpose (no invented dates). The database `updated_at` cannot stand in: three guides published between August and October show 6 November (the date of the first CMS migration; nothing has changed them since), and two guides and the white paper share one timestamp on 3 December, because one statement touched all three. After the follow-up migration five guides have new text and keep their publish day | The content model has no "last reviewed" date | None. A date taken from `updated_at` would be wrong more often than right. The fix is a "last reviewed" field in the admin | Medium | Confirmed but not fixed |
 | 9 | 14 "Crawled, currently not indexed" | The addresses are not given | No list. Every page in the sitemap is indexable, names itself as canonical and is linked (service pages from 65 of 70 crawled pages). The crawl finds 14 pages under 350 words (row 11), which may overlap; that is a guess | The list is needed | None | High | Requires external access or manual action |
-| 10 | 9 "Discovered, currently not indexed" (validation Passed) | The addresses are not given | Google has the address and has not fetched it yet; nothing on the site blocks it | The list is needed; common on a young domain | None | Low | Requires external access or manual action |
+| 10 | 9 "Discovered, currently not indexed" on 8 December (validation Passed); the export of 14 December lists 5, as of 11 December | `/services`, `/services/cloud-datacenter/cloud-ai-data-services`, `/services/cloud-datacenter/cloud-cost-optimization`, `/insights/ai-driven-agentic-attacks-business-payment-security`, `/white-papers/it-outsourcing-strategic-guide-2027` | All five answer 200 with no redirect and no `X-Robots-Tag` (header dumps from outside, 14 December), are in the live sitemap and are linked: the three service addresses from the navigation of every page (production build), the guide from the guides list and the paper from the white papers list (both read live). The three service pages say `index, follow`, name themselves as canonical and have one `h1` on a production build; the guide and the paper use templates that never set `noindex`. The count went 47 (17 November), 44 (24 November), 9 (28 November) and 5 (5 to 11 December). "Last crawled 1970-01-01" is the zero date, not a crawl: Google shows no crawl date for this status and says values it cannot show are exported as zeros | Google has the address and has not fetched it yet. Google's help page lists this status among those the live test cannot show, so a green "Test live URL" and this status can both be true. The guide (29 November) and the paper (4 December) were 12 and 7 days old on 11 December. For the three service pages no reason was found on the site: they are built like the pages Google has crawled | None in the code. Optional, in Search Console: Test live URL, then Request indexing for these five (a daily limit applies, nothing is promised); export again around 28 December | Low | Confirmed but not fixed |
 | 11 | Thin and near-duplicate pages | `/industries` and its 7 sector pages, `/case-studies/*`, `/insights`, `/blogs` | Words: `/insights` 151, `/blogs` 247, case studies 174 to 195, the industries hub 301 and seven of the eight sector pages 302 to 331. The eight sector pages share a mean 59% (worst 75%) of their five-word runs | Template-style text; the case studies are illustrative patterns by design, not client stories | None. More words would be filler, and `noindex` or deleting is not justified. It needs real, approved examples from the owner | Medium | Confirmed but not fixed |
 | 12 | 3 "Blocked by robots.txt" | `app/robots.ts`, `next.config.ts` | The live `robots.txt` on 14 December is `Allow: /` and the sitemap line, with no `Disallow`; `/admin` and `/api` say `noindex` in a header instead | Until the change recorded for 27 November it disallowed `/admin/` and `/api/`, and until 21 November the whole site (`notes/seo-audit.md`, `notes/build-log.md`) | That change; the live file read on 14 December shows it is deployed. Search Console's validation is "Started" | Medium | Already resolved |
 | 13 | 5 "Alternate page with proper canonical tag" | Canonical tags, `next.config.ts` | Every page has one self-referencing `https://www.infeara.com` canonical; the apex, `http` and `vercel.app` forms redirect to www | An expected status: the page points to its canonical | None | Low | Already resolved |
@@ -162,8 +163,8 @@ alone and the rollback restoring the original rows. `npm run lint` does not run 
 5. Save the IFSCA guide once in the admin (this sends IndexNow), or use "Request indexing" for it in Search Console. A migration sends nothing.
 6. GA4: Admin, Events, star beside `generate_lead`. Accept analytics on `/contact`, send one enquiry, and check Realtime or DebugView for one
    `generate_lead`. Delete that test lead in the admin afterwards.
-7. Search Console: export the lists behind "Redirect error", "Crawled, currently not indexed", "Discovered, currently not indexed" and the sitemap
-   warnings and send them; press "Validate fix" where it is offered. Run the Rich Results Test on three pages.
+7. Search Console: export the lists behind "Redirect error", "Crawled, currently not indexed" and the sitemap warnings and send them (the
+   "Discovered, currently not indexed" list came on 14 December: row 10); press "Validate fix" where it is offered. Run the Rich Results Test on three pages.
 8. Decide the public opening hours and change the profile or the site so they agree.
 9. In two to four weeks compare Search Console for the IFSCA guide (clicks and click-through), `/services/managed-it` (impressions, position) and
    "managed it services in chennai". Small numbers move for many reasons.
