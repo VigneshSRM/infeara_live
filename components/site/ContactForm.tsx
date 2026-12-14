@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { services } from "@/lib/content/services";
 import type { OptionGroup } from "@/lib/content/nav-model";
 import { coreServiceSlugs, infrastructureSubserviceSlugs } from "@/lib/content/service-taxonomy";
@@ -26,9 +26,14 @@ export function ContactForm({ subserviceGroups }: { subserviceGroups: readonly O
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // True from the moment an enquiry is sent until it fails. React disables the button only after it
+  // re-renders, so two submit events inside one task (a double tap on a slow phone, a script) would both
+  // get through on the button alone: two stored enquiries and two analytics events.
+  const sending = useRef(false);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sending.current) return;
     const form = event.currentTarget;
     const data = new FormData(form);
 
@@ -36,6 +41,8 @@ export function ContactForm({ subserviceGroups }: { subserviceGroups: readonly O
     const email = String(data.get("email") ?? "").trim();
     const message = String(data.get("message") ?? "").trim();
     const consent = data.get("consent");
+    // The hidden field only a script fills in. The server answers such a request with 200 and stores nothing.
+    const trap = String(data.get("website") ?? "");
     const nextErrors: Record<string, string> = {};
 
     if (name.length < 2) nextErrors.name = "Please enter your name.";
@@ -46,6 +53,7 @@ export function ContactForm({ subserviceGroups }: { subserviceGroups: readonly O
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
+    sending.current = true;
     setStatus("submitting");
     setError("");
 
@@ -61,7 +69,7 @@ export function ContactForm({ subserviceGroups }: { subserviceGroups: readonly O
           interest: String(data.get("interest") ?? ""),
           message,
           consent: Boolean(consent),
-          website: String(data.get("website") ?? ""),
+          website: trap,
         }),
       });
 
@@ -72,13 +80,17 @@ export function ContactForm({ subserviceGroups }: { subserviceGroups: readonly O
 
       // The API has accepted and stored the lead. The analytics client is only present after
       // consent has been granted, so this event cannot fire for visitors who decline analytics.
-      (window as AnalyticsWindow).gtag?.("event", "generate_lead", {
-        method: "contact_form",
-        page_path: window.location.pathname,
-      });
+      // A request that filled the hidden field was answered with 200 and stored nothing, so it is not a lead.
+      if (!trap) {
+        (window as AnalyticsWindow).gtag?.("event", "generate_lead", {
+          method: "contact_form",
+          page_path: window.location.pathname,
+        });
+      }
       setStatus("success");
       form.reset();
     } catch {
+      sending.current = false;
       setStatus("error");
       setError("We could not submit your enquiry. Please check your connection and try again.");
     }
@@ -103,7 +115,10 @@ export function ContactForm({ subserviceGroups }: { subserviceGroups: readonly O
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="rounded-[var(--radius-card)] border border-navy/10 bg-ivory p-7 md:p-8">
+    // `method="post"`: without it the browser sends the form with GET, which writes the name, email and message into the
+    // address (history, server logs, the page address analytics is given) if the visitor submits before this script has
+    // run or when it never loads. React takes the submit over; the attribute only decides what happens when it has not.
+    <form method="post" onSubmit={onSubmit} noValidate className="rounded-[var(--radius-card)] border border-navy/10 bg-ivory p-7 md:p-8">
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="name" className={labelClass}>

@@ -40,7 +40,9 @@ export function PasswordForm() {
   }
 
   return (
-    <form onSubmit={submit} className="mt-4 space-y-4">
+    // `method="post"`: the password boxes are named, so without it a click on "Change password" before this script has run
+    // would send the new password to the address bar (GET). React's onSubmit still takes over once the script has run.
+    <form method="post" onSubmit={submit} className="mt-4 space-y-4">
       {error ? (
         <p role="alert" className="rounded-md border border-coral-ink/30 bg-coral/10 px-4 py-3 text-[0.84rem] text-coral-ink">
           {error}

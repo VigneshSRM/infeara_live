@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ArticleByline } from "@/components/site/ArticleByline";
+import { BlogBody } from "@/components/site/BlogBody";
 import { Breadcrumbs, breadcrumbSchema } from "@/components/site/Breadcrumbs";
 import { CtaBand } from "@/components/site/CtaBand";
 import { Figure } from "@/components/site/Figure";
@@ -107,13 +108,8 @@ export default async function InsightPage({ params }: Props) {
                   <h2 className="font-heading text-[1.2rem] font-semibold leading-[1.3] text-navy">
                     {section.heading}
                   </h2>
-                  <div className="mt-4 space-y-4">
-                    {section.paragraphs.map((paragraph) => (
-                      <p key={paragraph} className="text-[1rem] leading-[1.75] text-charcoal/80">
-                        {paragraph}
-                      </p>
-                    ))}
-                  </div>
+                  {/* The same text conventions as a blog post: links, bullets, sub-headings and bold. A paragraph with none of them is the same <p> as before. */}
+                  <BlogBody paragraphs={section.paragraphs} />
                 </section>
               ))}
 

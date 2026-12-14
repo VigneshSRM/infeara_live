@@ -100,7 +100,9 @@ export function ApplicationForm({
   }
 
   return (
+    // `method="post"`, as in ContactForm: a form sent before the script has run must not put the applicant's details in the address.
     <form
+      method="post"
       onSubmit={onSubmit}
       noValidate
       className="rounded-[var(--radius-card)] border border-navy/10 bg-ivory p-7 md:p-8"
