@@ -1273,3 +1273,28 @@ Search Console's lists behind "Redirect error", "Crawled" and "Discovered", the 
 Results Test and the Business Profile hours (24 hours there, Monday to Saturday here) need the owner's accounts. What Vercel
 answers to a POST for a prerendered page was not checked from here (the local build answers 200 with the page); the note's
 checklist has a one-line check for after the deploy. No ranking, click-through or indexing change is promised.
+
+## 14 December 2026 (later): the "Discovered, currently not indexed" list read; "URL will be indexed only if certain conditions are met" is not an error
+
+**Asked.** The owner pasted Search Console's sentence "URL will be indexed only if certain conditions are met", said it shows as an
+error in a test, and attached the export behind "Discovered, currently not indexed": 5 addresses as of 11 December, down from 47 on
+17 November (`Chart.csv` 47, 44, 9, 5; every "Last crawled" is 1970-01-01).
+
+**Found.** The sentence is a standing note under the result of "Test live URL", not an error and not the verdict. Google's help page
+for the tool says that a valid live test does not mean the page will be indexed, and lists "Discovered, currently not indexed" and
+"Crawled, currently not indexed" among the states the live test cannot show. A real problem shows as a red "URL is not available to
+Google" with a reason under Page availability. The five addresses are `/services`, two Cloud & Datacenter sub-service pages, the
+CERT-In guide of 29 November and the IT outsourcing white paper of 4 December. All five answer 200 with no redirect and no
+`X-Robots-Tag` (header dumps from outside, 14 December), are in the live sitemap and are linked (the three service pages from the
+navigation of every page, the guide and the paper from their lists). On a production build the three service pages say
+`index, follow`, name themselves as canonical and have one `h1`; the guide's and the paper's templates never set `noindex`. "Last
+crawled 1970-01-01" is the zero date: Google shows no crawl date for this status and says values it cannot show are exported as zeros.
+
+**Changed.** Notes only. Row 10 of `notes/seo-aeo-report-2026-12-13.md` names the five addresses and the evidence and moves from
+"Requires external access or manual action" to "Confirmed but not fixed" (the counts become 11, 8, 7, 6, 9); step 7 of its checklist
+no longer asks for this export. No code, no data, no deploy.
+
+**Not done, and why.** No change to the site: nothing was found that blocks or discourages the crawl of these five, and a change
+made on a guess is a change without a reason. No claim that they will be indexed, or when. The list behind the 14 "Crawled, currently
+not indexed" pages (row 9) and the sitemap warnings are still needed. A contextual link to the guide and the paper from the matching
+service pages would add a path for Google to follow; it is a content change (a guarded migration) and waits for the owner.
