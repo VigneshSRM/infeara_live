@@ -112,3 +112,24 @@ test("a request that filled the hidden field is not counted as a lead", async ({
   expect(posts[0].website).toBe("http://spam.example");
   expect(await leadEvents(page)).toHaveLength(0);
 });
+
+test.describe("a form sent before the page's script has run", () => {
+  // The browser sends a form with no method by GET, which writes every field into the address, and from there into
+  // the history, the server logs and the page address Google Analytics is given. Switching JavaScript off is the same
+  // as clicking before the script has loaded.
+  test.use({ javaScriptEnabled: false });
+
+  test("does not put the name, email or message in the address", async ({ page }) => {
+    await page.goto("/contact");
+    await page.locator("#name").fill("Test Person");
+    await page.locator("#email").fill("test@example.com");
+    await page.locator("#message").fill("A test enquiry about managed IT support for twenty users.");
+    await page.locator("#consent").check();
+    await Promise.all([page.waitForLoadState("load"), page.getByRole("button", { name: /send enquiry/i }).click()]);
+
+    const url = new URL(page.url());
+    expect(url.pathname).toBe("/contact");
+    expect(url.search).toBe("");
+    expect(page.url()).not.toContain("example.com");
+  });
+});

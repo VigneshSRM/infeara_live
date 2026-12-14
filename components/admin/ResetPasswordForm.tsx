@@ -233,7 +233,9 @@ export function ResetPasswordForm() {
 
       <div aria-busy={step === "checking"}>
         {step === "request" ? (
-          <form onSubmit={requestLink} className="mt-6 space-y-4">
+          // `method="post"`: where Supabase is configured this form arrives enabled in the page's HTML, so a click before the
+          // script has run would send the email address to the address bar (GET). React's onSubmit takes over afterwards.
+          <form method="post" onSubmit={requestLink} className="mt-6 space-y-4">
             <div>
               <label className="admin-label" htmlFor="email">
                 Email

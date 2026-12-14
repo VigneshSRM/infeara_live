@@ -1199,3 +1199,77 @@ one `h1` and a clean run of `h2`s.
 an onsite response commitment, languages): the page says what is true today and `notes/managed-it-landing.md` lists what to add.
 The eight sector pages still share most of their wording and the three case studies are short; that needs real details. A migration
 sends no IndexNow message: save the page and the guide once in the admin.
+
+## 14 December 2026: the daily SEO/AEO report checked against the code; a lead counted once; FAQPage markup removed; forms stop leaking to the address
+
+**Asked.** Read the daily SEO/AEO report of 13 December (15 November to 12 December, "no production changes"), check every item against
+the real code, a production build and the live pages, fix only what is real, give each item exactly one of five statuses, and change
+no live data, publish nothing and deploy nothing. (The full table, with evidence, cause, fix and priority per item:
+`notes/seo-aeo-report-2026-12-13.md`.)
+
+**Found.** 41 items: 11 confirmed and fixed, 7 confirmed but not fixed, 7 already resolved, 6 not reproducible, 10 that need the owner
+or an outside account. Most of the report's headline numbers were behind the site. The 49 "Page with redirect" addresses are the
+expected state (a matrix of 1,689 requests: no loops, no errors, longest path 3 hops, every address ends on 200); the live
+`robots.txt` (read on 14 December) disallows nothing, since the change of 27 November that swapped its `/admin/` and `/api/` lines
+for a `noindex` header, which removes the cause of the 3 "blocked by robots.txt"; the managed IT page and the Chennai guide's link
+to it have been live since PR #44; a crawl of 70 pages found no template problem (unique titles and descriptions, one `h1`, a
+self-canonical on `www`, `noindex` only on three pages that are not in the sitemap). The faults that were real:
+
+- `generate_lead` could be sent twice: two submits inside one task sent two enquiries and two events. And it was sent for a request
+  the server discards as spam (the hidden field filled in), which stores nothing.
+- `FAQPage` markup was on 30 pages (the home page, `/faq`, 28 service pages). Google stopped showing FAQ results in May 2026, and had
+  limited them to government and health sites since September 2023, so the markup could earn nothing here.
+- The IFSCA guide's search title and description did not say what the page answers, it left out paragraph 5 of the circular (which
+  limits clauses 4(b) to 4(e) to advisories issued on or after 25 November 2026) and it had no "Sources" section; the CERT-In
+  payment guide named its sources without linking them; the three older guides linked to the service pages only from a block at
+  the end; the backup guide never named RTO or RPO; and nothing on the managed IT page compared IT support with managed IT.
+- The guide page printed its paragraphs as plain text, so a link written inside a guide as `[text](/path)` would have shown as
+  brackets (the blog page already read them). It is what the new in-text links needed.
+- Found while testing the form: a visitor who submits before the page's script has run (or where it never loads) sends the form by GET,
+  because the `<form>` has no `method`. The name, email and message then go into the address, and from there into the history, the
+  server logs and, after consent, the `page_location` that `Analytics.tsx` gives Google Analytics. Two admin forms (change password,
+  request a reset link) have the same default.
+
+**Changed.**
+
+- `components/site/ContactForm.tsx`: a `useRef` guard ignores a second submit in the same task (released on failure); the hidden field
+  is read once and a filled one sends no `generate_lead`; the event is still sent after a 2xx answer, before the thank-you panel.
+  `method="post"` here and in `components/site/ApplicationForm.tsx`, `components/admin/PasswordForm.tsx` and the request step of
+  `components/admin/ResetPasswordForm.tsx`. The other admin forms were checked and need nothing (server actions are POST already; the
+  invite form is disabled until the invite is read; the new-password step exists only after the script has run; the chat textarea has
+  no name).
+- `components/site/FaqList.tsx` (`faqSchema` deleted) and the eight templates that called it: `app/page.tsx`, `app/faq/page.tsx`,
+  `app/services/cybersecurity/page.tsx`, `app/services/it-infrastructure/page.tsx`, `ServiceDetailPage`, `CloudSubservicePage`,
+  `CybersecuritySubservicePage`, `ProductSubservicePage`. The visible questions stay.
+- `app/page.tsx`: the hero picture has `fetchPriority="high"` (Lighthouse's "LCP request discovery" check goes from failing to passing;
+  the median LCP did not move: 1,527 ms before, 1,525 ms after).
+- `app/insights/[slug]/page.tsx` draws a guide's paragraphs with `BlogBody`. `lib/admin/content-actions.ts` now refuses, when a guide is
+  saved, a link address that cannot be one (as it already did for a blog post), and the guide editor says that links can be written.
+- The database, by `supabase/migrations/20261214120000_seo_aeo_followups.sql` and `supabase/rollback/12-seo-aeo-followups-rollback.sql`
+  (generated by `scripts/generate-seo-followups-migration.mjs` from `lib/content/seo-followups.ts`, which is also the code fallback
+  for the three seeded guides): twelve guarded updates, each applied only while its row reads as it did on 14 December. **Not applied.**
+- `tests/seo-aeo-report.test.mjs` (15), `tests/e2e/lead-tracking.spec.ts` (8), two new and one reworked test in
+  `tests/http-smoke.test.mjs`, one pin in `tests/seo-audit-fixes.test.mjs`; `package.json` lists the new file.
+
+**Checked.** 488 unit tests; the 30 HTTP smoke tests on a production build; `tsc` clean; the whole browser suite in Chromium, 118
+passed and 6 skipped against a production build and 120 passed and 4 skipped in the repository's own flow (the skips are admin tests
+that need a database or their own server). `generate_lead` in Chromium with a stand-in `gtag`: one event for one click, for five
+clicks and three Enter presses, and for two submits in one task; none for a 422, 429, 502, 503, a network failure, no analytics
+consent or a filled hidden field. The new test fails on the old forms and passes on the new ones (and each of the four unit pins
+fails if its attribute is removed). The SQL in a real Postgres (PGlite), 31 checks: guards, a second run changing nothing, an
+edited place kept, a draft left alone, the rollback, the audit trigger. The live database was only read (about 23 read-only queries:
+the guards, a claims scan of nine tables, the `updated_at` column). Lab Lighthouse on mobile: LCP 1.5 s on the home page, about 0.9 s
+on the managed IT, cloud and guide pages; CLS 0; blocking time 0. `npm run lint` does not run (`next lint` is gone in Next 16 and there
+is no ESLint configuration); not fixed.
+
+**Not done, and why.** Nothing is merged, deployed or applied. The code goes first; the migration after it (the new links are
+written as `[text](/path)` and show as text on the old code). The IFSCA sentence about paragraph 5 was written from the circular as
+reproduced by TaxGuru, because the PDF on `ifsca.gov.in` could not be opened from here: compare it before applying. No new articles
+(Windows Server to Proxmox, patch management and the rest): they need an author or reviewer who exists, commands someone has run
+and approval, so none was invented. No `LocalBusiness` data (a virtual company has no public address, which Google requires), no
+city pages, no redirect of unknown addresses. `/index.php` and `/terms.php` answer 403 from a Vercel platform rule (recorded on 21 November; `/index.php`
+checked again on 14 December), so redirects for `.php` stay off. `lastmod` stays on guides and papers only: the database's `updated_at` holds migration dates, not edit dates.
+Search Console's lists behind "Redirect error", "Crawled" and "Discovered", the sitemap warnings, the GA4 key-event star, the Rich
+Results Test and the Business Profile hours (24 hours there, Monday to Saturday here) need the owner's accounts. What Vercel
+answers to a POST for a prerendered page was not checked from here (the local build answers 200 with the page); the note's
+checklist has a one-line check for after the deploy. No ranking, click-through or indexing change is promised.

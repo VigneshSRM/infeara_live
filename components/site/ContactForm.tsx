@@ -115,7 +115,10 @@ export function ContactForm({ subserviceGroups }: { subserviceGroups: readonly O
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="rounded-[var(--radius-card)] border border-navy/10 bg-ivory p-7 md:p-8">
+    // `method="post"`: without it the browser sends the form with GET, which writes the name, email and message into the
+    // address (history, server logs, the page address analytics is given) if the visitor submits before this script has
+    // run or when it never loads. React takes the submit over; the attribute only decides what happens when it has not.
+    <form method="post" onSubmit={onSubmit} noValidate className="rounded-[var(--radius-card)] border border-navy/10 bg-ivory p-7 md:p-8">
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="name" className={labelClass}>

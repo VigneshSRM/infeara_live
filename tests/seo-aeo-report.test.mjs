@@ -101,6 +101,35 @@ test("the contact form counts a lead once: guarded against a second submit, and 
   assert.match(form.slice(leadEvent, success), /\{\s*method: "contact_form",\s*page_path: window\.location\.pathname,?\s*\}\);/);
 });
 
+test("a public form submitted before its script has run does not put the visitor's details in the address", () => {
+  // No method means GET, and a GET writes every field into the URL: history, server logs and the page address that
+  // Analytics.tsx sends as page_location. React's onSubmit takes over once the script has run (and calls preventDefault).
+  for (const file of ["../components/site/ContactForm.tsx", "../components/site/ApplicationForm.tsx"]) {
+    const source = text(file);
+    assert.match(source, /<form\s+method="post"\s+onSubmit=\{onSubmit\}/, `${file} must send by POST`);
+    assert.match(source, /async function onSubmit\(event: React\.FormEvent<HTMLFormElement>\) \{\s*event\.preventDefault\(\);/, `${file} must still take the submit over`);
+  }
+  assert.match(text("../components/analytics/Analytics.tsx"), /page_location: window\.location\.href/, "the reason it matters: analytics is given the whole address");
+});
+
+test("the admin forms that arrive enabled and name a secret or an address are sent by POST too, and the ones left alone have a reason", () => {
+  // PasswordForm: enabled in the page's HTML, two named password boxes. ResetPasswordForm's first step: enabled wherever
+  // Supabase is configured (isSupabaseConfigured is true on the live site), one named email box.
+  assert.match(text("../components/admin/PasswordForm.tsx"), /<form\s+method="post"\s+onSubmit=\{submit\}/);
+  assert.match(text("../components/admin/ResetPasswordForm.tsx"), /<form\s+method="post"\s+onSubmit=\{requestLink\}/);
+
+  // Not changed, and why. AcceptInviteForm: its boxes and button are disabled until the invite has been read in the browser,
+  // and a disabled control is not sent, so nothing can be submitted before the script runs.
+  const invite = text("../components/admin/AcceptInviteForm.tsx");
+  assert.equal((invite.match(/disabled=\{!email \|\| pending\}/g) ?? []).length, 3, "both password boxes and the button wait for the invite");
+  // ResetPasswordForm's second step only exists once the script has read the link; LeadChat's textarea has no name, so a
+  // native submit would send nothing. If either changes, this test is the place to decide again.
+  assert.match(text("../components/admin/ResetPasswordForm.tsx"), /<form onSubmit=\{saveNewPassword\}/);
+  const chat = text("../components/admin/LeadChat.tsx");
+  const chatTextarea = chat.slice(chat.indexOf("<textarea"), chat.indexOf("/>", chat.indexOf("<textarea")));
+  assert.doesNotMatch(chatTextarea, /\sname=/, "an unnamed textarea sends nothing if the form is submitted natively");
+});
+
 test("the contact API still answers a filled hidden field with 200 and stores nothing (what the form relies on)", () => {
   const route = text("../app/api/contact/route.ts");
   assert.match(route, /website/);
