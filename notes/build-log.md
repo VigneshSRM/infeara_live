@@ -1298,3 +1298,32 @@ no longer asks for this export. No code, no data, no deploy.
 made on a guess is a change without a reason. No claim that they will be indexed, or when. The list behind the 14 "Crawled, currently
 not indexed" pages (row 9) and the sitemap warnings are still needed. A contextual link to the guide and the paper from the matching
 service pages would add a path for Google to follow; it is a content change (a guarded migration) and waits for the owner.
+
+## 19 December 2026: moving the Vercel project to another Vercel account: a plan and a runbook, nothing moved
+
+**Asked.** "We plan now move our project from source vercel account to destination vercel account." No destination account, route
+or date was given, so the work is a plan: `notes/vercel-account-move.md` (inventory, routes, runbook, checks, rollback, risks).
+
+**Found (all read-only).**
+- The Vercel login connected to Arena belongs to one team only, the Hobby team "Groot" (its owner). The destination account cannot
+  be seen, so everything about it is a decision, not a finding.
+- The project has 3 domains (`www`, the bare domain with a 308 to `www`, `infeara-live.vercel.app`; DNS is at Hostinger, which also
+  serves the company's email and the Search Console verification), 4 variables, all Production only (one Sensitive, which nobody
+  can read back), no cron jobs, no team webhooks, no deploy hooks, nothing that comes from an integration. Web Analytics is on.
+- The repository names no team slug or project ID. The one coupling is the project's name: the `infeara-live.vercel.app` host rule
+  in `next.config.ts` and its pin in `tests/legacy-redirects.test.mjs`.
+- Vercel's project transfer carries the deployments, variables, domains, Git link, Web Analytics and settings, with "zero
+  downtime". How it starts depends on the destination: a team the source login can join (dashboard), or another owner's account (a
+  code valid for 24 hours and a claim link; the connector has no tool for it).
+- A made-up name in Vercel's `vercel-dns-017.com` zone also resolves, so the `www` record, whose target is specific to this
+  project, cannot go dead because the project moves. Not shown: how the edge treats a host name the destination has not claimed
+  yet, so the runbook checks it right after the transfer.
+- Vercel's Git page: one Git login sits on one Vercel account at a time (linking it to a second account removes it from the
+  first); its commit-author check covers private repositories only, and this one is public.
+
+**Changed.** Notes only: the runbook and this entry. No code, no data, no DNS record, no Vercel setting, no deployment.
+
+**Not done, and why.** No transfer, no token, no claim code, no DNS or variable change: the destination, the project name, the
+GitHub login that will serve the Git link and the date are still open (the note lists them). Branch protection, Actions secrets and
+repository webhooks on GitHub could not be read (HTTP 403 for the integration) and are on the owner's checklist. Nothing is promised
+about the Git link or the Sensitive variable after the move; the note says how to check and repair both.
